@@ -18,7 +18,9 @@ The planned simulator will replay hypothetical incidents against a policy using 
 
 **Phase 3** adds [engineer management](./docs/api-documentation.md#engineers) at `/api/engineers`. Create, list, retrieve, patch and delete engineers through the API. These operations require MongoDB and return 503 when disconnected. Try the [disposable database walkthrough](./docs/testing.md#manual-engineer-checks) locally. The API has no authentication, so keep it on a trusted development network.
 
-Policy endpoints, simulation execution, risk analysis, dashboards and notification delivery remain outside this phase.
+**Phase 4** adds [escalation policy management](./docs/api-documentation.md#policies) at `/api/policies`. Create, search, paginate, retrieve, edit, reorder and delete policies. Each policy references 1–10 distinct engineers. Unavailable responders and timeouts exceeding the target are allowed so teams can test risky configurations later. Even inactive policies block deletion of assigned engineers. Removing policies does not erase simulation snapshots. See the [PowerShell walkthrough](./docs/testing.md#manual-policy-checks).
+
+Simulation execution, risk analysis, dashboards and notification delivery remain outside this phase.
 
 ## Architecture and stack
 

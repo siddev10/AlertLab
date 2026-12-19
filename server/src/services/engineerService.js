@@ -1,16 +1,11 @@
 import Engineer, { engineerFields } from '../models/Engineer.js';
 import Policy from '../models/Policy.js';
+import { ApiError } from '../utils/ApiError.js';
+import { literalSearch } from '../utils/literalSearch.js';
 import { createEngineerSchema } from '../validators/engineerValidator.js';
 
-export class EngineerError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-
 function missingEngineer() {
-  return new EngineerError(404, 'Engineer not found');
+  return new ApiError(404, 'Engineer not found');
 }
 
 async function saveEngineer(engineer, values) {
@@ -22,7 +17,7 @@ async function saveEngineer(engineer, values) {
   try {
     return await engineer.save();
   } catch (error) {
-    if (error.code === 11000) throw new EngineerError(409, 'Email already in use');
+    if (error.code === 11000) throw new ApiError(409, 'Email already in use');
     if (error.name === 'DocumentNotFoundError') throw missingEngineer();
     throw error;
   }
@@ -49,7 +44,7 @@ export async function updateEngineer(id, changes) {
 export async function deleteEngineer(id) {
   await getEngineer(id);
   if (await Policy.exists({ 'escalationLevels.engineerId': id })) {
-    throw new EngineerError(409, 'Engineer is referenced by a policy');
+    throw new ApiError(409, 'Engineer is referenced by a policy');
   }
   const result = await Engineer.deleteOne({ _id: id });
   if (!result.deletedCount) throw missingEngineer();
@@ -61,7 +56,7 @@ export async function listEngineers({ search, role, availability, page, limit })
   if (role) filter.role = role;
   if (availability) filter.availability = availability;
   if (search) {
-    const literal = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const literal = literalSearch(search);
     filter.$or = [{ name: literal }, { email: literal }];
   }
 

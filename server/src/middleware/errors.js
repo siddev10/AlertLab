@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { ZodError } from 'zod';
-import { EngineerError } from '../services/engineerService.js';
+import { ApiError } from '../utils/ApiError.js';
 
 const connectionErrors = new Set([
   'MongoNetworkError',
@@ -20,11 +20,12 @@ export function notFound(_req, res) {
 export function handleError(error, _req, res, next) {
   if (res.headersSent) return next(error);
 
-  if (error instanceof EngineerError) {
+  if (error instanceof ApiError) {
     return res.status(error.status).json({ success: false, message: error.message });
   }
   if (error instanceof ZodError || error instanceof mongoose.Error.ValidationError) {
-    return res.status(400).json({ success: false, message: 'Invalid engineer request' });
+    const message = res.locals.validationMessage ?? 'Bad request';
+    return res.status(400).json({ success: false, message });
   }
   if (connectionErrors.has(error.name)) {
     return res.status(503).json({ success: false, message: 'Database unavailable' });
