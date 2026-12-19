@@ -1,4 +1,4 @@
-# Architecture — Phase 2
+# Architecture — Phase 3
 
 ```mermaid
 flowchart LR
@@ -11,6 +11,12 @@ flowchart LR
   Stack --> Ready[Readiness router]
   Ready --> State[Mongoose connection state]
   Ready --> JSON
+  Stack --> Engineers[Engineer router]
+  Engineers --> Guard[Zod validation and connection check]
+  Guard --> Controller[Engineer controller]
+  Controller --> Service[Engineer service]
+  Service --> Models[Engineer and Policy models]
+  Controller --> JSON
   Stack --> Errors[Not found and error handlers]
   Health --> JSON[JSON response]
   Errors --> JSON
@@ -29,6 +35,14 @@ flowchart LR
 Zod trims the URI and treats whitespace as absent. Tests skip dotenv. Missing production configuration stops startup. Development can start without a URI. When configured, the server awaits the shared Mongoose connection attempt with a five-second server selection timeout. An open connection is reused. Logs omit driver errors and connection details.
 
 SIGINT and SIGTERM share one shutdown operation. A signal during startup prevents listening. Once listening, the server stops accepting connections, allows up to ten seconds for requests to finish and then closes remaining HTTP connections before disconnecting MongoDB. Connection and listener failures trigger cleanup and a nonzero exit status.
+
+## Engineer requests
+
+The router parses inputs into `res.locals` before checking readiness. Express 5 forwards rejected controller promises to the error handler. Controllers format HTTP responses. The service constructs database filters from validated values, runs the page and count queries concurrently and checks the merged schedule before saving a patch. Separate reads can reflect different concurrent writes. Email conflicts rely on MongoDB returning 11000, so ensure the unique index has finished building.
+
+Deletion checks every policy for `escalationLevels.engineerId` before deleting one engineer. A policy writer can still add a reference between those operations. Future policy writes must coordinate with deletion to close this race. Engineer edits and deletions leave embedded simulation snapshots intact.
+
+Connection state can lag an outage. The guard rejects a known disconnect immediately and the error handler maps driver network and server selection failures to 503. Reverting the Phase 3 code requires no schema migration and leaves persisted changes in place.
 
 ## Document contracts
 

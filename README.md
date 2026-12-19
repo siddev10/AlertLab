@@ -16,7 +16,9 @@ The planned simulator will replay hypothetical incidents against a policy using 
 
 **Phase 2** adds MongoDB startup and shutdown, a [readiness probe](http://localhost:5000/api/ready) and Mongoose validation for engineers, ordered escalation policies and historical simulation records.
 
-CRUD endpoints, simulation execution, risk analysis, dashboards, authentication and notification delivery remain outside this phase.
+**Phase 3** adds [engineer management](./docs/api-documentation.md#engineers) at `/api/engineers`. Create, list, retrieve, patch and delete engineers through the API. These operations require MongoDB and return 503 when disconnected. Try the [disposable database walkthrough](./docs/testing.md#manual-engineer-checks) locally. The API has no authentication, so keep it on a trusted development network.
+
+Policy endpoints, simulation execution, risk analysis, dashboards and notification delivery remain outside this phase.
 
 ## Architecture and stack
 
