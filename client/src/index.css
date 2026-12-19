@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-background: #080e1d;
+  --color-foreground: #f5f7ff;
+  --color-muted: #afbdd3;
+  --color-card: #111b30;
+  --color-border: #2c3952;
+  --color-primary: #5046df;
+  --color-accent: #5ee7f5;
+  --color-destructive: #fda4af;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased;
+    color-scheme: dark;
+  }
+}
+
+main {
+  background-image: radial-gradient(#27324c 0.8px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.signal {
+  mask-image: linear-gradient(to right, transparent, black 70%);
+}
+
+.signal:last-child {
+  transform: scaleX(-1);
+}
