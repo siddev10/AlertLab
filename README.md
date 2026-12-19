@@ -14,12 +14,14 @@ The planned simulator will replay hypothetical incidents against a policy using 
 
 **Phase 1 — implemented:** a responsive initialization page checks the Express API, reports connection failures and supports retry. The API exposes process health, handles malformed input and unknown routes, and runs without a database. Workspaces share a lockfile, linting and formatting configuration.
 
-**Planned, not implemented:** engineer availability and shifts, multilevel escalation policies, deterministic incident simulation, risk analysis, snapshot-based history and a dashboard. There is no database connection, authentication or external notification delivery.
+**Phase 2** adds MongoDB startup and shutdown, a [readiness probe](http://localhost:5000/api/ready) and Mongoose validation for engineers, ordered escalation policies and historical simulation records.
+
+CRUD endpoints, simulation execution, risk analysis, dashboards, authentication and notification delivery remain outside this phase.
 
 ## Architecture and stack
 
 - [Client](./client): React, Vite, Tailwind CSS v4, React Router, Axios and Lucide React. Recharts is installed for later reporting.
-- [Server](./server): Node.js, Express, Zod, dotenv, CORS, Helmet and Morgan. Mongoose is installed for a future MongoDB phase.
+- [Server](./server): Node.js, Express, Zod, dotenv, CORS, Helmet and Morgan. Mongoose connects to MongoDB and defines the three document schemas.
 - Tooling: npm workspaces, Concurrently, Nodemon, ESLint, Prettier, Vitest and Supertest. Both workspaces use JavaScript ES modules.
 
 The browser calls the API directly over HTTP. The [Express app](./server/src/app.js) can be tested independently of the [listener](./server/src/server.js). See [architecture](./docs/architecture.md) and the [API contract](./docs/api-documentation.md).
@@ -59,8 +61,12 @@ Defaults match the [server example](./server/.env.example) and [client example](
 | server    | PORT              | 5000                                                   |
 | server    | NODE_ENV          | development; set to production for deployment          |
 | server    | CLIENT_URL        | http://localhost:5173 — browser origin allowed by CORS |
-| server    | MONGODB_URI       | Empty and unused in Phase 1                            |
+| server    | MONGODB_URI       | Optional in development, required in production        |
 | client    | VITE_API_BASE_URL | http://localhost:5000/api — include the API prefix     |
+
+For local development with MongoDB, set the server process variable `MONGODB_URI` to a database you control, for example `mongodb://127.0.0.1:27017/alertlab_dev` on a local disposable instance. Start the API with `npm.cmd start`. Keep private connection strings in server-side secret storage.
+
+With a blank URI in development, the API warns once, health returns 200 and readiness returns 503. Production requires a URI. A configured connection must succeed before HTTP starts in either mode.
 
 Vite exposes client variables to browsers at build time. Never put credentials in them. For deployment, configure the API URL before building, host the static output separately and set the server's allowed origin accordingly. The API does not serve the frontend.
 
