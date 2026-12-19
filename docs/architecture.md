@@ -1,4 +1,4 @@
-# Architecture — Phase 3
+# Architecture — Phase 4
 
 ```mermaid
 flowchart LR
@@ -13,8 +13,10 @@ flowchart LR
   Ready --> JSON
   Stack --> Engineers[Engineer router]
   Engineers --> Guard[Zod validation and connection check]
-  Guard --> Controller[Engineer controller]
-  Controller --> Service[Engineer service]
+  Stack --> Policies[Policy router]
+  Policies --> Guard
+  Guard --> Controller[Resource controller]
+  Controller --> Service[Engineer or policy service]
   Service --> Models[Engineer and Policy models]
   Controller --> JSON
   Stack --> Errors[Not found and error handlers]
@@ -40,16 +42,24 @@ SIGINT and SIGTERM share one shutdown operation. A signal during startup prevent
 
 The router parses inputs into `res.locals` before checking readiness. Express 5 forwards rejected controller promises to the error handler. Controllers format HTTP responses. The service constructs database filters from validated values, runs the page and count queries concurrently and checks the merged schedule before saving a patch. Separate reads can reflect different concurrent writes. Email conflicts rely on MongoDB returning 11000, so ensure the unique index has finished building.
 
-Deletion checks every policy for `escalationLevels.engineerId` before deleting one engineer. A policy writer can still add a reference between those operations. Future policy writes must coordinate with deletion to close this race. Engineer edits and deletions leave embedded simulation snapshots intact.
+Deletion checks every policy for `escalationLevels.engineerId` before deleting one engineer. Active and inactive references both block deletion. Historical snapshots do not.
 
-Connection state can lag an outage. The guard rejects a known disconnect immediately and the error handler maps driver network and server selection failures to 503. Reverting the Phase 3 code requires no schema migration and leaves persisted changes in place.
+Connection state can lag an outage. The shared guard rejects a known disconnect immediately and the error handler maps driver network and server selection failures to 503.
+
+## Policy requests
+
+The [policy router](../server/src/routes/policyRoutes.js) uses the same validation and readiness middleware as engineers. Strict Zod schemas reuse model constraints and normalize hexadecimal IDs before checking uniqueness. The [service](../server/src/services/policyService.js) checks the distinct IDs with one `Engineer.countDocuments` query using `$in` on creation or complete level replacement. Availability, shifts and total timeout do not determine whether a configuration can be saved. PATCH validates the merged writable fields, then sets only the submitted fields and saves through Mongoose.
+
+List and detail reads use plain objects. A single projected lookup per nonempty page or detail request supplies current engineer display fields. A map keyed by ID enriches levels in their original order, leaving missing references visible. No display fields are written back. Deleting a policy issues one ID-scoped delete without cascading. Historical reports must use embedded snapshots, not a join to the current policy or engineers.
+
+**Concurrency:** Reference checks and writes are separate operations, not foreign-key constraints. A policy assignment and engineer deletion can both pass their checks and leave a dangling ID. Preventing this requires coordinating both writers on shared state. Concurrent patches can overwrite the same field; Mongoose version conflicts reported during save return 409, not a guarantee of conflict detection. Page, count and display lookups can observe different writes.
 
 ## Document contracts
 
 All three models have timestamps.
 
 - **Engineer** trims names and normalizes email to lowercase. A unique email index applies only to engineers. Roles are `DevOps Engineer`, `Site Reliability Engineer`, `Cloud Engineer`, `Backend Engineer` and `Engineering Manager`. Availability defaults to `available` and also accepts `unavailable` and `on_leave`. Coverage defaults to `is24x7: false`. Scheduled engineers must supply distinct `shiftStart` and `shiftEnd` values in `HH:mm` format in Asia/Kolkata. Shifts may cross midnight. Explicitly setting `is24x7: true` allows both times to be omitted.
-- **Policy** defaults to active. Severity is `low`, `medium`, `high` or `critical`. The target is 1–1440 whole minutes. Position in `escalationLevels` determines escalation order. Each of 1–10 levels references a different engineer through `engineerId`, waits 1–120 whole minutes and uses `email`, `sms`, `phone` or `slack`. Future CRUD services must verify referenced engineers exist and protect referenced records from deletion. An ObjectId alone cannot guarantee existence.
+- **Policy** defaults to active. Severity is `low`, `medium`, `high` or `critical`. The target is 1–1440 whole minutes. Position in `escalationLevels` determines escalation order. Each of 1–10 levels references a different engineer through `engineerId`, waits 1–120 whole minutes and uses `email`, `sms`, `phone` or `slack`.
 - **Simulation** references the source policy through `policyId` and embeds its configuration and ordered levels in `policySnapshot`. Each policy engineer has one entry in `responderSnapshot` with identity, availability and shift settings, plus one scenario entry. Capture copies when recording a run and read history from them without populating current records. The schema stores timeline events, risks and recommendations. It performs no escalation calculations.
 
 Scenario responses use `acknowledge` with a finite non-negative delay in minutes or `no_response` without a delay. A `compliant` or `breached` outcome requires finite non-negative acknowledgement minutes, including zero. An `unacknowledged` outcome requires null.

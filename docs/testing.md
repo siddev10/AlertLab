@@ -1,3 +1,65 @@
+# Phase 4 verification
+
+On Node 24.14.0 and npm 11.9.0, `npm.cmd test` passed **202 tests in eight files** (131 existing and 71 new). Lint, Prettier check, the Vite production build and `git diff --check` passed.
+
+**Mocked suite:** [Policy HTTP tests](../server/tests/policyRoutes.test.js) run through Express and Supertest with Mongoose casting and validation, mocked connection state and mocked database operations. They exercise creation bounds, duplicate and missing references, batched lookups, literal filters, pagination, projected display details, dangling IDs, merged updates, reordering, deletion protection and sanitized failures. No running database or Atlas access is required.
+
+**Separate local integration check:** A one-off Supertest run used a fresh, loopback-only MongoDB 8.0.0 process and real Mongoose writes. It passed disconnected access (503), creation with unavailable and on-leave responders above target, literal name and service searches, filters, paging, display projection, reordering and readback, active and inactive deletion guards, removal of the last reference, missing-engineer rejection and scoped deletion. A simulation inserted through its model compared equal before and after editing and deleting the source policy and deleting both engineers. The process was stopped and its temporary data removed. This was not an Atlas, restart, failover or concurrent-write test.
+
+Run the [root checks](#phase-3-verification) below to reproduce the mocked suite and static checks. The following manual example is separate from the one-off integration run.
+
+## Manual policy checks
+
+Use a fresh PowerShell terminal and a running disposable MongoDB on localhost, not a shared database. Start the API from the repository root:
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:MONGODB_URI = 'mongodb://127.0.0.1:27017/alertlab_phase4_disposable'
+$env:PORT = '5000'
+npm.cmd start
+```
+
+In another terminal, create two engineers and an inactive policy. Its eight minutes of timeouts intentionally exceed the two-minute target.
+
+```powershell
+$api = 'http://localhost:5000/api'
+$json = 'application/json'
+Invoke-RestMethod "$api/ready"
+$ids = foreach ($status in 'unavailable', 'on_leave') {
+  $body = @{
+    name = "Responder $status"; email = "$status@example.org"
+    role = 'Cloud Engineer'; is24x7 = $true; availability = $status
+  } | ConvertTo-Json
+  (Invoke-RestMethod "$api/engineers" -Method Post -ContentType $json -Body $body).data._id
+}
+$levels = @(
+  @{ engineerId = $ids[0]; timeoutMinutes = 5; channel = 'slack' }
+  @{ engineerId = $ids[1]; timeoutMinutes = 3; channel = 'phone' }
+)
+$body = @{
+  name = 'Payment Response'; serviceName = 'Gateway'; severity = 'critical'
+  targetMinutes = 2; isActive = $false; escalationLevels = $levels
+} | ConvertTo-Json -Depth 5
+$created = Invoke-RestMethod "$api/policies" -Method Post -ContentType $json -Body $body
+$item = "$api/policies/$($created.data._id)"
+Invoke-RestMethod "$api/policies?search=gate&severity=critical&isActive=false&page=1&limit=10" | ConvertTo-Json -Depth 8
+Invoke-RestMethod $item | ConvertTo-Json -Depth 6
+```
+
+Expect 409 for the first deletion. Activate and reverse the policy, inspect the returned order, delete the policy, then remove only the two test engineers. The final GET should report 404.
+
+```powershell
+try { Invoke-RestMethod "$api/engineers/$($ids[0])" -Method Delete }
+catch { if ([int]$_.Exception.Response.StatusCode -ne 409) { throw }; 'Blocked (409)' }
+$patch = @{ isActive = $true; escalationLevels = @($levels[1], $levels[0]) } | ConvertTo-Json -Depth 5
+Invoke-RestMethod $item -Method Patch -ContentType $json -Body $patch | ConvertTo-Json -Depth 6
+Invoke-RestMethod $item -Method Delete
+foreach ($id in $ids) { Invoke-RestMethod "$api/engineers/$id" -Method Delete }
+Invoke-RestMethod $item
+```
+
+Stop the server and dispose of the fixture.
+
 # Phase 3 verification
 
 `npm.cmd test` passed 131 tests in seven files. [Engineer HTTP tests](../server/tests/engineerRoutes.test.js) exercise the five endpoints through Supertest with in-memory Mongoose documents and mocked queries and writes. Cases include both coverage transitions, hostile inputs, literal search, pagination, missing records, duplicate writes, policy references, snapshot protection, outages and sanitized errors. The startup suite retains connection mocks while loading real schema and model exports.

@@ -9,8 +9,11 @@ const levelSchema = new Schema(
   { _id: false },
 );
 
+export const levelFields = levelSchema.obj;
+export const maxLevels = 10;
+
 function validLevels(levels) {
-  if (!levels || levels.length < 1 || levels.length > 10) return false;
+  if (!levels || levels.length < 1 || levels.length > maxLevels) return false;
   const ids = new Set();
   for (const level of levels) {
     if (!level?.engineerId) return false;

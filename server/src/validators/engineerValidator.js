@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { engineerFields as fields } from '../models/Engineer.js';
+import { idParams, listQuery } from './common.js';
 
 const role = z.enum(fields.role.enum);
 const availability = z.enum(fields.availability.enum);
@@ -26,17 +27,8 @@ export const createEngineerSchema = writable
 const partial = writable.partial();
 export const updateEngineerSchema = partial.refine((value) => Object.keys(value).length > 0);
 
-export const engineerIdSchema = z.strictObject({ id: z.string().regex(/^[a-f\d]{24}$/i) });
-
-const digits = z.string().regex(/^[1-9]\d*$/);
-const positiveInteger = digits.transform(Number).pipe(z.int().positive());
-
-export const listEngineersSchema = z
-  .strictObject({
-    search: z.string().max(100).trim().optional(),
-    role: role.optional(),
-    availability: availability.optional(),
-    page: positiveInteger.default(1),
-    limit: positiveInteger.pipe(z.number().max(100)).default(10),
-  })
-  .refine(({ page, limit }) => Number.isSafeInteger((page - 1) * limit));
+export const engineerIdSchema = idParams;
+export const listEngineersSchema = listQuery({
+  role: role.optional(),
+  availability: availability.optional(),
+});
