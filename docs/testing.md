@@ -1,3 +1,59 @@
+# Phase 3 verification
+
+`npm.cmd test` passed 131 tests in seven files. [Engineer HTTP tests](../server/tests/engineerRoutes.test.js) exercise the five endpoints through Supertest with in-memory Mongoose documents and mocked queries and writes. Cases include both coverage transitions, hostile inputs, literal search, pagination, missing records, duplicate writes, policy references, snapshot protection, outages and sanitized errors. The startup suite retains connection mocks while loading real schema and model exports.
+
+To reproduce the automated verification, run these checks from the repository root. Review untracked files in the status output separately because Git's diff check excludes them.
+
+```powershell
+npm.cmd test
+npm.cmd run lint
+npm.cmd run format:check
+npm.cmd run build
+git diff --check
+git status
+```
+
+## Manual engineer checks
+
+These steps were not run. Use an isolated disposable local MongoDB instance with an empty database and wait for the unique email index to finish building. In a fresh PowerShell session at the repository root, start the API.
+
+```powershell
+$env:MONGODB_URI = 'mongodb://127.0.0.1:27017/alertlab_phase3_disposable'
+$env:PORT = '5000'
+npm.cmd start
+```
+
+In another terminal, confirm readiness, create one record, retrieve it and change coverage. Expect 201 on creation and 200 on the other successful requests. The list should contain one match and the updated engineer should have no shift times.
+
+```powershell
+$api = 'http://localhost:5000/api'
+Invoke-RestMethod "$api/ready"
+$url = "$api/engineers"
+$body = @{
+  name = 'Sam Lee'
+  email = 'Sam@Example.com'
+  role = 'Cloud Engineer'
+  shiftStart = '22:00'
+  shiftEnd = '06:00'
+} | ConvertTo-Json
+$created = Invoke-RestMethod $url -Method Post -ContentType 'application/json' -Body $body
+$item = "$url/$($created.data._id)"
+Invoke-RestMethod $item
+Invoke-RestMethod "${url}?search=sam&limit=5"
+Invoke-RestMethod $item -Method Patch -ContentType 'application/json' -Body '{"is24x7":true}'
+```
+
+Restart the API against the same fixture and check that the edit persisted. Repeat the POST for a 409, delete only the created record, then expect 404 on retrieval. PowerShell reports the two expected HTTP errors as exceptions.
+
+```powershell
+Invoke-RestMethod $item
+Invoke-RestMethod $url -Method Post -ContentType 'application/json' -Body $body
+Invoke-RestMethod $item -Method Delete
+Invoke-RestMethod $item
+```
+
+Stop the server and dispose of the fixture. Mocked tests cannot establish persistence, index enforcement or driver recovery during a real outage.
+
 # Phase 2 verification
 
 On 19 December 2026, `npm.cmd test` passed **90 tests in six files** from the repository root. The suite used temporary Supertest listeners, mocked MongoDB connection calls and in-memory Mongoose document validation.

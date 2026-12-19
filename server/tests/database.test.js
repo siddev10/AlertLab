@@ -3,7 +3,8 @@ import mongoose from 'mongoose';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { connectDatabase, disconnectDatabase } from '../src/config/database.js';
 
-vi.mock('mongoose', () => ({
+vi.mock('mongoose', async (importOriginal) => ({
+  ...(await importOriginal()),
   default: { connection: { readyState: 0 }, connect: vi.fn(), disconnect: vi.fn() },
 }));
 vi.mock('dotenv', () => ({ default: { config: vi.fn() } }));
