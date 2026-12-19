@@ -1,3 +1,32 @@
+# Phase 2 verification
+
+On 19 December 2026, `npm.cmd test` passed **90 tests in six files** from the repository root. The suite used temporary Supertest listeners, mocked MongoDB connection calls and in-memory Mongoose document validation.
+
+- Four existing health and HTTP error regressions passed unchanged.
+- Nine database tests covered configuration, startup, connection reuse, failure cleanup, shutdown and importing the app without connecting. The failure test checks captured logs for a synthetic credential. Two readiness tests exercised HTTP 200 and 503 with controlled connection states.
+- Thirty-two engineer tests covered normalization, index declaration, field limits and shifts. Twenty policy tests exercised level order, duplicate IDs, ranges and required fields.
+- Twenty-three simulation tests covered snapshot hydration, missing and invalid acknowledgement times, response consistency, timeline data and risk validation.
+
+Run `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run build` and `git diff --check` after the suite. All passed. Review `git diff --stat` alongside `git --no-optional-locks status --short --branch` because the diff excludes untracked files.
+
+## Original Phase 2 cases
+
+- **1–7** in [engineer.test.js](../server/tests/engineer.test.js) accept a valid engineer, reject a missing name, invalid email and invalid time, accept overnight shifts and explicit 24×7 coverage without shifts, and reject equal regular shift boundaries. Additional tests check all five role names, reject obsolete roles and verify that omitting `is24x7` defaults to false and requires two valid shift times.
+- **8–14** in [policy.test.js](../server/tests/policy.test.js) accept a valid policy and reject empty `escalationLevels`, a negative timeout, unknown severity, duplicate `engineerId` values, fractional timeouts and more than ten levels.
+- **15–19** in [simulation.test.js](../server/tests/simulation.test.js) validate a simulation with `policyId` and embedded snapshots, reject invalid outcomes and negative acknowledgement times, accept zero minutes and enforce null for unacknowledged incidents.
+- **20–21** in [ready.test.js](../server/tests/ready.test.js) verify the complete HTTP 503 and 200 responses using disconnected and connected Mongoose states.
+
+## Independent database checks still needed
+
+Use an isolated disposable MongoDB instance under your control. Keep credentials out of logs and source files. These steps were not run during automated verification.
+
+1. Start development without a URI and verify health returns 200 and readiness returns 503. Stop the server.
+2. Set the server process URI to the disposable database, run `npm.cmd start` and request both probes. Expect 200 from each. Stop the database and allow for driver detection. Expect readiness to become 503 while health stays 200. Restart MongoDB and check recovery.
+3. In an isolated integration fixture, await `Engineer.init()` and insert two engineers whose addresses normalize to the same value. Expect MongoDB duplicate key error 11000 on the second insert.
+4. Persist a policy, engineer and simulation. Edit the source records, reload the simulation without population and compare its embedded data with the originals. Stop the API and dispose of the fixture.
+
+Mocked operations cannot establish Atlas connectivity, index enforcement, durable persistence or recovery. The historical production startup check below predates the Phase 2 URI requirement.
+
 # Phase 1 verification
 
 Verified on Windows using Node.js 24.14.0 and npm 11.9.0, 19 December 2026.

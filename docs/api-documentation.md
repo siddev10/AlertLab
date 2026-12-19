@@ -1,4 +1,4 @@
-# AlertLab API — Phase 1
+# AlertLab API — Phase 2
 
 Development base URL: `http://localhost:5000/api`. Responses use JSON.
 
@@ -19,6 +19,32 @@ Invoke-RestMethod -Uri http://localhost:5000/api/health
   "data": { "status": "healthy" }
 }
 ```
+
+## GET /ready
+
+Use `GET /api/ready` to check database readiness. It takes no parameters, authentication or request body. Each request reads Mongoose connection state without issuing a database query. State updates can lag an outage.
+
+**200 OK** when `readyState` is 1
+
+```json
+{
+  "success": true,
+  "message": "Application is ready",
+  "data": { "database": "connected" }
+}
+```
+
+**503 Service Unavailable** for every other state, including startup without a configured database in development
+
+```json
+{
+  "success": false,
+  "message": "Database unavailable",
+  "data": { "database": "disconnected" }
+}
+```
+
+The readiness failure includes database state. General API errors use the envelope below.
 
 ## Errors
 

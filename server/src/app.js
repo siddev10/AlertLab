@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import { handleError, notFound } from './middleware/errors.js';
 import healthRouter from './routes/health.js';
+import readyRouter from './routes/ready.js';
 
 const app = express();
 app.use(helmet());
@@ -15,6 +16,7 @@ if (env.NODE_ENV !== 'test') {
 }
 app.use(express.json({ limit: '100kb' }));
 app.use('/api/health', healthRouter);
+app.use('/api/ready', readyRouter);
 app.use(notFound);
 app.use(handleError);
 
