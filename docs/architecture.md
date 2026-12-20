@@ -1,4 +1,4 @@
-# Architecture — Phase 7A
+# Architecture — Phase 7B
 
 ```mermaid
 flowchart LR
@@ -37,6 +37,18 @@ flowchart LR
 - **Server:** Zod validates runtime settings. Express middleware applies security headers, an allowed browser origin, metadata-only logging and a 100 KB JSON limit. Errors have a public JSON shape independent of exception details.
 - **Lifecycle** is owned by `server.js`. Importing the app or models opens no sockets. Process health remains independent of MongoDB.
 - **Build:** npm workspaces share dependencies through a single root lockfile. Vite produces a static bundle; the API runs as a separate Node process.
+
+## Management pages
+
+[React Router routes](../client/src/App.jsx) share the existing sidebar, connectivity checks and a toast provider. The data router enables in-app navigation guards for unsaved changes. The dashboard fetches fresh aggregates when remounted; no client-maintained global counts or persistent draft store are involved.
+
+[Directory](../client/src/components/ui/Directory.jsx) shares filters, pagination, responsive rows, confirmed mutations and deletion prompts. Its results component also powers the responder picker. [useDirectory](../client/src/hooks/useDirectory.js) debounces search for 300 ms, resets pages on filter changes, clamps out-of-range pages against server totals and uses the existing abortable resource hook. [Management requests](../client/src/api/management.js) use the shared Axios instance, unwrap success envelopes and map failures to safe messages.
+
+Native modal dialogs provide focus containment, background isolation, Escape handling and focus return. Portals let the picker open the same [engineer drawer](../client/src/components/engineers/EngineerDrawer.jsx) without nesting HTML forms. Editing uses the full engineer row and sends only changed writable fields. Enabling 24×7 omits both shift times; the server clears them.
+
+The [policy editor](../client/src/pages/PolicyEditorPage.jsx) fetches a policy by ID and resolves up to ten attached responders in parallel for shift details omitted from the projection. Missing references require replacement or removal. Drafts retain the selected people independently of picker results. Stable keys follow assignments through reordering. Writes replace the ordered array with only `engineerId`, `channel` and numeric `timeoutMinutes`.
+
+[Policy validation and summary](../client/src/utils/policy.js) separate blocking field errors from advisory hints. Only one level, waiting beyond target, an unavailable primary, no available selection and multiple unavailable selections are hints. The sum of configured timeouts is not an acknowledgement prediction. Simulation alone evaluates shifts and actual elapsed time; the server risk engine is unchanged.
 
 ## Dashboard reads
 

@@ -1,3 +1,36 @@
+# Phase 7B verification
+
+On 20 December 2026, `npm.cmd test` passed **398 tests in 15 files**: 68 client and 330 server, including 45 new [management tests](../client/tests/management.test.js). Vitest covers shift transitions, partial writes, conflict handling, page bounds, list requests, loading and failure markup, policy limits, ordering, serialization and advisory warnings. Browser interactions below were a separate Playwright run, not part of that count.
+
+**Isolated verification:** Headless Edge used a production client build, Express in test mode and a fresh loopback-only MongoDB process with a temporary data directory and a verified process ID. The unique engineer index was built before writes. No Atlas connection or real environment files were used. The disposable processes and data were removed.
+
+**Reproduce on a disposable database:** With a fresh loopback-only MongoDB instance on port 27017, use two PowerShell terminals at the repository root. Change the MongoDB port to match your disposable instance. These settings bypass dotenv and Vite environment files.
+
+```powershell
+# Terminal 1
+$env:NODE_ENV = 'test'
+$env:MONGODB_URI = 'mongodb://127.0.0.1:27017/alertlab_phase7b_disposable'
+$env:CLIENT_URL = 'http://localhost:5173'
+$env:PORT = '5000'
+npm.cmd start
+
+# Terminal 2
+$env:VITEST = 'true'
+$env:VITE_API_BASE_URL = 'http://localhost:5000/api'
+npm.cmd run dev:client
+```
+
+Open http://localhost:5173. The following flows passed in the isolated browser run:
+
+1. Start a policy with an empty directory. Check required fields and empty picker feedback. In Engineers, add three responders, including 22:00–06:00 IST and 24×7 coverage. Check Tab, Escape, restored focus, duplicate email feedback, discard, role filtering and email search. Set the second responder to On leave.
+2. Create a three-level policy with five minutes per level and an eight-minute target. Check that assigned engineers cannot be selected twice. Move the second responder first. Confirm warnings, intercept one policy POST with a 503, check retained fields and retry. Reload and preview to verify the saved order.
+3. Cancel a deletion, then attempt to delete the assigned responder. Expect 409. Remove that level in the editor and save. Deactivate and reactivate the policy, delete the released responder and return to the dashboard. Expect two available engineers and one active policy.
+4. Use mobile navigation, delete the policy and add levels to a new draft until the tenth disables Add. Discard. With eleven engineers, page the selector and search for a responder outside its initial results. Delete the only engineer on page two of the ten-row directory and check page one. Intercept a directory GET with 503 and retry. Change 24×7 to scheduled coverage and create a responder inside the picker without losing the policy name.
+
+**Responsive checks:** At 1920×1080, 1440×900, 1366×768, 1280×720, 768×1024 and 390×844, document width stayed within the viewport for both directories, add/edit drawers, validation, deletion, picker, three-level workflow, policy editing and ten-level draft. No unexpected JavaScript or console errors were observed. Captures show disposable fixtures: [Engineers](./screenshots/engineers-desktop.png), [mobile drawer](./screenshots/engineer-mobile.png), [policies](./screenshots/policies-mobile.png), [editor and hints](./screenshots/policy-editor-desktop.png), [mobile picker](./screenshots/responder-mobile.png).
+
+**Limits:** This was a single-browser run with CSS viewport emulation, not physical devices, screen-reader testing, restart durability or concurrent writes. Ten levels were exercised as a draft, not ten persisted assignments. Unsaved drafts are in memory and do not survive page reload. The picker can create an engineer immediately; discarding the policy does not undo that separate write.
+
 # Phase 7A verification
 
 Run `npm.cmd test` from the root. The [client suite](../client/tests/dashboard.test.js) checks rendered metric and risk text, legacy handling, duration and IST formatting, status labels, failed responses and bounded history requests. The [dashboard API suite](../server/tests/dashboard.test.js) isolates connection state and aggregation calls to check readiness, empty totals and sanitized errors.
