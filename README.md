@@ -20,7 +20,9 @@ The simulator replays hypothetical incidents against a policy using a virtual cl
 
 **Phase 4** adds [escalation policy management](./docs/api-documentation.md#policies) at `/api/policies`. Create, search, paginate, retrieve, edit, reorder and delete policies. Each policy references 1–10 distinct engineers. Unavailable responders and timeouts exceeding the target are allowed so teams can test risky configurations later. Even inactive policies block deletion of assigned engineers. Removing policies does not erase simulation snapshots. See the [PowerShell walkthrough](./docs/testing.md#manual-policy-checks).
 
-**Phase 5** adds [simulation execution and history](./docs/api-documentation.md#simulations). Run an active policy with `POST /api/simulations/run`, list reports with `GET /api/simulations` and retrieve one with `GET /api/simulations/:id`. Reports retain their original policy and responders. See the [algorithm](./docs/simulation-engine.md) and [PowerShell walkthrough](./docs/testing.md#manual-simulation-checks). Risk analysis, dashboards and notification delivery remain out of scope.
+**Phase 5** adds [simulation execution and history](./docs/api-documentation.md#simulations). Run an active policy with `POST /api/simulations/run`, list reports with `GET /api/simulations` and retrieve one with `GET /api/simulations/:id`. Reports retain their original policy and responders. See the [algorithm](./docs/simulation-engine.md) and [PowerShell walkthrough](./docs/testing.md#manual-simulation-checks).
+
+**Phase 6** adds [ten risk rules](./docs/risk-analysis.md) to new simulations. Reports explain findings and suggest changes even when the incident meets its target. History distinguishes older reports from runs with zero findings. Dashboards and notification delivery remain outside this phase.
 
 ## Architecture and stack
 
