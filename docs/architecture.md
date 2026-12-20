@@ -1,4 +1,4 @@
-# Architecture — Phase 4
+# Architecture — Phase 5
 
 ```mermaid
 flowchart LR
@@ -15,9 +15,13 @@ flowchart LR
   Engineers --> Guard[Zod validation and connection check]
   Stack --> Policies[Policy router]
   Policies --> Guard
+  Stack --> Simulations[Simulation router]
+  Simulations --> Guard
   Guard --> Controller[Resource controller]
-  Controller --> Service[Engineer or policy service]
-  Service --> Models[Engineer and Policy models]
+  Controller --> Service[Resource service]
+  Service --> Models[Engineer, Policy and Simulation models]
+  Service --> Engine[Pure simulation engine]
+  Engine --> Shifts[Asia/Kolkata shift checks]
   Controller --> JSON
   Stack --> Errors[Not found and error handlers]
   Health --> JSON[JSON response]
@@ -53,6 +57,12 @@ The [policy router](../server/src/routes/policyRoutes.js) uses the same validati
 List and detail reads use plain objects. A single projected lookup per nonempty page or detail request supplies current engineer display fields. A map keyed by ID enriches levels in their original order, leaving missing references visible. No display fields are written back. Deleting a policy issues one ID-scoped delete without cascading. Historical reports must use embedded snapshots, not a join to the current policy or engineers.
 
 **Concurrency:** Reference checks and writes are separate operations, not foreign-key constraints. A policy assignment and engineer deletion can both pass their checks and leave a dangling ID. Preventing this requires coordinating both writers on shared state. Concurrent patches can overwrite the same field; Mongoose version conflicts reported during save return 409, not a guarantee of conflict detection. Page, count and display lookups can observe different writes.
+
+## Simulation requests
+
+The [simulation service](../server/src/services/simulationService.js) reads an active policy and all assigned engineers with one additional query. It validates the stored configuration, maps records by ID and captures every level, including unvisited backups. The [engine](./simulation-engine.md) consumes only plain snapshots, scenario entries and an explicit incident instant. The service waits for a successful insert before returning 201.
+
+Detail reads use only the saved document. Summary counters and event display fields are derived from stored evidence, not current assignments. List reads project history columns and count matches concurrently. As with policy requests, separate reads can see different concurrent writes. No simulation update or deletion routes are exposed.
 
 ## Document contracts
 

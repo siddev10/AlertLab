@@ -1,3 +1,57 @@
+# Phase 5 verification
+
+Node 24.14.0 and npm 11.9.0: `npm.cmd test` passed **276 tests in 11 files** (202 previous, 74 new). Run the [root checks](#phase-3-verification) below. The [Vitest configuration](../server/vitest.config.js) disables Vite environment-file loading; the app also skips dotenv in test mode.
+
+- [Engine](../server/tests/simulationEngine.test.js): zero, exact and late responses, skips, exhaustion, target breaches, shift transitions, midnight and year rollover, tied events, repeatability and input preservation.
+- [Shift utilities](../server/tests/shiftUtils.test.js): normal and overnight boundaries, UTC conversion and availability precedence.
+- [HTTP](../server/tests/simulationRoutes.test.js): Supertest with mocked connection state and collection operations, real validation and casting. Covers strict requests, scenario coverage, unordered lookup, snapshots, summaries, history, errors and failed writes.
+
+**Separate integration check:** A fresh loopback-only MongoDB 8.0.0 process with a temporary data directory and Supertest passed disconnected history (503), engineer and policy creation, execution, persistence and retrieval. The incident at 23:58 IST produced trigger, notification, timeout, notification, acknowledgement and outcome at minutes 0, 0, 5, 5, 8 and 8. The saved report was identical after changing the backup and policy, and again after deleting the fixture policy and engineers. A second run with the backup on leave was unacknowledged after five minutes. Combined literal search, policy and outcome filters and second-page retrieval passed. The process was stopped. This does not test Atlas, restart durability, failover or concurrent updates.
+
+## Manual simulation checks
+
+Use a fresh disposable local MongoDB instance, not a shared server. In a fresh PowerShell terminal at the repository root, adjust the loopback port if needed. Test mode skips dotenv.
+
+```powershell
+$env:NODE_ENV = 'test'
+$env:MONGODB_URI = 'mongodb://127.0.0.1:27017/alertlab_phase5_disposable'
+$env:PORT = '5000'
+npm.cmd start
+```
+
+In a second PowerShell terminal:
+
+```powershell
+$api = 'http://localhost:5000/api'
+function New-AlertLabFixtureRecord($path, $values) {
+  $body = $values | ConvertTo-Json -Depth 8
+  (Invoke-RestMethod "$api/$path" -Method Post -ContentType 'application/json' -Body $body).data
+}
+$ids = foreach ($name in 'Sam','Lee') {
+  (New-AlertLabFixtureRecord 'engineers' @{
+    name = $name; email = "$name-$([guid]::NewGuid())@example.org"
+    role = 'Cloud Engineer'; shiftStart = '22:00'; shiftEnd = '06:00'
+  })._id
+}
+$policy = New-AlertLabFixtureRecord 'policies' @{
+  name = 'Payments'; serviceName = 'Gateway'; severity = 'critical'; targetMinutes = 10
+  escalationLevels = @($ids | ForEach-Object { @{engineerId = $_; timeoutMinutes = 5; channel = 'sms'} })
+}
+$report = New-AlertLabFixtureRecord 'simulations/run' @{
+  incidentName = 'Payments [API]'; incidentTime = '2026-12-20T23:58:00+05:30'; policyId = $policy._id
+  scenario = @(
+    @{engineer = $ids[0]; response = 'no_response'}
+    @{engineer = $ids[1]; response = 'acknowledge'; delayMinutes = 3}
+  )
+}
+$report.summary
+$report.timeline | Format-Table elapsedMinutes,type,engineerName,channel
+Invoke-RestMethod "$api/simulations?outcome=compliant&policyId=$($policy._id)" | ConvertTo-Json -Depth 5
+Invoke-RestMethod "$api/simulations/$($report._id)" | ConvertTo-Json -Depth 8
+```
+
+Expect Lee at minute 8, two minutes remaining. Stop the API and dispose of the temporary instance.
+
 # Phase 4 verification
 
 On Node 24.14.0 and npm 11.9.0, `npm.cmd test` passed **202 tests in eight files** (131 existing and 71 new). Lint, Prettier check, the Vite production build and `git diff --check` passed.
@@ -181,4 +235,4 @@ Result: **1 file passed, 4 tests passed**. The malformed request tests middlewar
 
 The initial audit flagged two moderate findings through Nodemon 3.1.14 and minimatch 10.2.6. Nodemon is pinned to 3.1.11, which resolves minimatch 3.1.5. The final `npm.cmd audit` reported zero vulnerabilities. Recheck the dependency chain when updating Nodemon.
 
-Future simulation unit tests should use explicit virtual times. Keep any future database integration suite separate from the process-health tests.
+Simulation unit tests use explicit virtual times. Keep database integration checks separate from the process-health tests.
