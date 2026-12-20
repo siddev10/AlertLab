@@ -1,98 +1,185 @@
 # AlertLab
 
-**Test your incident response before a real incident tests you.**
+![React 19](https://img.shields.io/badge/React-19-087EA4)
+![Node.js 24 LTS](https://img.shields.io/badge/Node.js-24_LTS-397A30)
+![Express 5](https://img.shields.io/badge/Express-5-333333)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9-00684A)
 
-AlertLab is a standalone incident escalation simulator for DevOps and site reliability teams. It is an internship assessment project for Frigga Cloud Labs, inspired by cloud incident management workflows such as Shankh. It has no official Frigga Cloud integration.
+**Would someone acknowledge an incident before the target expires?** AlertLab lets DevOps and site reliability teams test an escalation policy against a specific incident time, staffing situation and set of hypothetical responses. Each run produces a saved timeline, an acknowledgement outcome and recommendations.
 
-## Problem and proposed solution
+[See a report](docs/screenshots/simulation-breached.png) · [Set up locally](#installation-and-setup) · [Try a scenario](#example-simulation) · [Review Code0 use](#ai-assisted-development)
 
-An escalation policy can look complete but still leave an incident unanswered. An engineer may be off shift, a backup may be unavailable, or timeouts may consume the acknowledgement budget before a responder is notified.
+![Populated AlertLab dashboard showing synthetic demonstration data](docs/screenshots/dashboard.png)
 
-The simulator replays hypothetical incidents against a policy using a virtual clock. Its timeline shows who was eligible, how long each level took and whether the acknowledgement target was met.
+## Problem and solution
 
-## Implementation status
+A second responder can look like adequate backup on paper. If the primary waits out a five-minute timeout and the backup takes eight minutes to respond, the team misses a ten-minute target by three minutes. A shift ending during that wait can remove the backup entirely.
 
-**Phase 1** introduced the initialization screen (replaced in Phase 7A), process health, HTTP error handling and shared workspace tooling.
+AlertLab replays the escalation in virtual time so teams can compare coverage and timeout choices before an incident. **Email, SMS, phone and Slack are simulated channels. No messages or calls are sent.**
 
-**Phase 2** adds MongoDB startup and shutdown, a [readiness probe](http://localhost:5000/api/ready) and Mongoose validation for engineers, ordered escalation policies and historical simulation records.
+## Key features
 
-**Phase 3** adds [engineer management](./docs/api-documentation.md#engineers) at `/api/engineers`. Create, list, retrieve, patch and delete engineers through the API. These operations require MongoDB and return 503 when disconnected. Try the [disposable database walkthrough](./docs/testing.md#manual-engineer-checks) locally. The API has no authentication, so keep it on a trusted development network.
+| Workspace  | What you can do                                                                                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard  | Review saved outcomes, average acknowledgement time, risk distribution and recent runs. Compare the last ten runs with their targets.                                                                |
+| Engineers  | Search, filter, add, edit and remove responders. Model availability, leave, 24×7 coverage and overnight shifts.                                                                                      |
+| Policies   | Order 1–10 distinct engineers, set channels and timeouts, define service, severity and target, and activate or deactivate policies. Even inactive policies protect assigned engineers from deletion. |
+| Simulation | Select an active policy, set the incident time and choose a response for every assigned engineer. Inspect skips, notifications, timeouts and the first acknowledgement in order.                     |
+| Reports    | Compare elapsed time with the target. Review risk evidence, recommended changes and the original policy and responder snapshots.                                                                     |
+| History    | Search and filter paginated reports by policy and outcome. Use **Run Again** to prepare a new run against current assignments.                                                                       |
 
-**Phase 4** adds [escalation policy management](./docs/api-documentation.md#policies) at `/api/policies`. Create, search, paginate, retrieve, edit, reorder and delete policies. Each policy references 1–10 distinct engineers. Unavailable responders and timeouts exceeding the target are allowed so teams can test risky configurations later. Even inactive policies block deletion of assigned engineers. Removing policies does not erase simulation snapshots. See the [PowerShell walkthrough](./docs/testing.md#manual-policy-checks).
+The responsive interface supports desktop and narrow layouts. See the [mobile report](docs/screenshots/simulation-mobile.png) and [browser verification notes](docs/testing.md).
 
-**Phase 5** adds [simulation execution and history](./docs/api-documentation.md#simulations). Run an active policy with `POST /api/simulations/run`, list reports with `GET /api/simulations` and retrieve one with `GET /api/simulations/:id`. Reports retain their original policy and responders. See the [algorithm](./docs/simulation-engine.md) and [PowerShell walkthrough](./docs/testing.md#manual-simulation-checks).
+## Screenshots and demonstration
 
-**Phase 6** adds [ten risk rules](./docs/risk-analysis.md) to new simulations. Reports explain findings and suggest changes even when the incident meets its target. History distinguishes older reports from runs with zero findings. Dashboards and notification delivery remain outside this phase.
+The dashboard above shows eight saved runs from an isolated synthetic demonstration database. Follow the workflow from staffing to a saved report. Select an image to inspect it at full size.
 
-**Phase 7A** replaces the initialization screen with a responsive dashboard. The [summary API](./docs/api-documentation.md#get-dashboardsummary) supplies global counts, acknowledgement averages and risk distribution. The dashboard compares the ten latest runs with their targets and links the five newest to report routes.
+| Engineer management                                                         | Escalation policy builder                                    |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| ![Engineer directory](docs/screenshots/demo-engineers.png)                  | ![Ordered policy levels](docs/screenshots/demo-policies.png) |
+| **Simulation configuration**                                                | **Result and timeline**                                      |
+| ![Incident and responder settings](docs/screenshots/demo-configuration.png) | ![Escalation timeline](docs/screenshots/demo-success.png)    |
+| **Risk analysis and recommendations**                                       | **Simulation history**                                       |
+| ![Risk findings and advice](docs/screenshots/demo-risks.png)                | ![Saved reports](docs/screenshots/demo-history.png)          |
 
-**Phase 7B** adds two configuration workflows to the existing shell:
+Compare [compliant](docs/screenshots/demo-success.png), [breached](docs/screenshots/simulation-breached.png) and [unacknowledged](docs/screenshots/demo-unacknowledged.png) results.
 
-- **Engineers** (`/engineers`): search by name or email, filter by role or availability, add or edit responders, change availability inline and manage 24×7 or scheduled IST coverage. Remove all policy assignments before deleting a responder.
-- **Escalation Policies** (`/policies`): search by policy or service, filter, preview, activate, deactivate or delete. Create at `/policies/new` or edit at `/policies/:id/edit`. Choose 1–10 distinct responders, set channels and timeouts and move levels into the desired order. The live summary compares configured wait with the target; warnings are advisory, not simulated results.
+## Technology stack
 
-See [browser checks and screenshots](./docs/testing.md#phase-7b-verification).
-**Phase 7C** completes the simulation workflow. [Browser evidence and reproduction steps](./docs/testing.md#phase-7c-verification) cover all three outcomes.
+| Layer                  | Technologies                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| Client                 | React 19, React Router 8, Axios, Tailwind CSS 4, Lucide React, Recharts                |
+| API                    | Node.js, Express 5, Helmet, CORS, Morgan, dotenv                                       |
+| Validation and storage | Zod 4, Mongoose 9, MongoDB                                                             |
+| Testing                | Vitest in both workspaces, Supertest for HTTP contracts                                |
+| Development            | JavaScript ES modules, npm workspaces, Vite 8, Concurrently, Nodemon, ESLint, Prettier |
 
-1. **Run Simulation** (`/simulate`): choose an active policy or start from its preview. Enter an incident name and IST date and time, then choose immediate acknowledgement, primary timeout, all responders failing or a custom scenario. Late acknowledgements are allowed as inputs. The engine uses virtual time and sends no notifications.
-2. **Report** (`/simulations/:id`): compare actual acknowledgement against the target, inspect ordered events, review stored findings and recommendations, and expand the original configuration. Missing analysis in older reports is not the same as no findings.
-3. **History** (`/history`): search incidents, filter by policy and outcome, and page through saved results. **Run Again** starts an editable draft using the current policy. Configure new responders or choose another policy if the original is unavailable. Submitting creates a separate report. Return to the dashboard for refreshed metrics.
+## System architecture
 
-Unsaved field edits are local to the page. After an ambiguous network failure, check history before retrying: the API does not deduplicate separate submissions.
-
-## Architecture and stack
-
-- [Client](./client): React, Vite, Tailwind CSS v4, React Router, Axios, Lucide React and Recharts.
-- [Server](./server): Node.js, Express, Zod, dotenv, CORS, Helmet and Morgan. Mongoose connects to MongoDB and defines the three document schemas.
-- Tooling: npm workspaces, Concurrently, Nodemon, ESLint, Prettier, Vitest and Supertest. Both workspaces use JavaScript ES modules.
-
-The browser calls the API directly over HTTP. The [Express app](./server/src/app.js) can be tested independently of the [listener](./server/src/server.js). See [architecture](./docs/architecture.md) and the [API contract](./docs/api-documentation.md).
-
-## Getting started
-
-Use Node.js 24.14+ on the 24 LTS line and npm 11. Start in the repository root with ports 5000 and 5173 free. For dashboard data, start a local MongoDB instance first and set the process variable below. Omit that line to check the disconnected state without MongoDB.
-
-```powershell
-npm.cmd install
-$env:MONGODB_URI = 'mongodb://127.0.0.1:27017/alertlab_dev'
-npm.cmd run dev
+```mermaid
+flowchart TD
+  UI["React SPA"] -->|Axios| API["Express REST API /api"]
+  API --> MW["Helmet, CORS, logging and JSON parsing"]
+  MW --> Routes["Express routes"]
+  Routes --> Checks["Health and readiness probes"]
+  Routes --> Validation["Zod request validation"]
+  Validation --> Controllers["HTTP controllers"]
+  Controllers --> Services["Dashboard, engineer, policy and simulation services"]
+  Services -->|Snapshots and scenario| Engine["Virtual time simulation engine"]
+  Engine -->|Timeline and outcome| Services
+  Services -->|Run and timeline metrics| Risk["Risk analysis engine"]
+  Risk -->|Findings and advice| Services
+  Services <-->|Read and persist| Models["Mongoose models"]
+  Models <--> DB[("MongoDB")]
 ```
 
-Open [the client](http://localhost:5173) and check [API health](http://localhost:5000/api/health). Stop development with Ctrl+C. PowerShell can use `npm.cmd` even when its execution policy blocks `npm.ps1`. Use `npm ci` for clean, lockfile-based installs.
+The [Express app](server/src/app.js) composes middleware and routes. The [server entry point](server/src/server.js) owns startup and shutdown. Controllers translate HTTP requests into service calls. The simulation service loads the active policy and responders, calls both engines and saves the complete report before returning HTTP 201.
 
-## Root commands
+### REST API at a glance
 
-| Command                | Purpose                                         |
-| ---------------------- | ----------------------------------------------- |
-| `npm install`          | Install both workspaces and shared tools        |
-| `npm run dev`          | Run both development servers together           |
-| `npm run dev:client`   | Run Vite only                                   |
-| `npm run dev:server`   | Run Express with Nodemon                        |
-| `npm run build`        | Build static frontend files in `client/dist`    |
-| `npm start`            | Start only the API with Node, without a watcher |
-| `npm test`             | Run workspace test suites once                  |
-| `npm run lint`         | Check JavaScript and JSX                        |
-| `npm run format`       | Apply Prettier                                  |
-| `npm run format:check` | Check formatting without writing                |
+All paths below start with `/api`. See the [API reference](docs/api-documentation.md) for payloads, filters and error cases.
 
-## Environment
+| Method             | Path                               | Purpose                                       |
+| ------------------ | ---------------------------------- | --------------------------------------------- |
+| GET                | `/dashboard/summary`               | Aggregate operational metrics                 |
+| GET, POST          | `/engineers`, `/policies`          | List or create records                        |
+| GET, PATCH, DELETE | `/engineers/:id`, `/policies/:id`  | Read, update or remove one record             |
+| POST               | `/simulations/run`                 | Execute and save a scenario                   |
+| GET                | `/simulations`, `/simulations/:id` | Browse summaries or retrieve one saved report |
 
-Defaults match the [server example](./server/.env.example) and [client example](./client/.env.example). Set overrides in the corresponding workspace environment and restart the process.
+## Core engineering decisions
 
-| Workspace | Variable          | Default / meaning                                      |
-| --------- | ----------------- | ------------------------------------------------------ |
-| server    | PORT              | 5000                                                   |
-| server    | NODE_ENV          | development; set to production for deployment          |
-| server    | CLIENT_URL        | http://localhost:5173 — browser origin allowed by CORS |
-| server    | MONGODB_URI       | Optional in development, required in production        |
-| client    | VITE_API_BASE_URL | http://localhost:5000/api — include the API prefix     |
+- **Virtual clock.** The engine walks policy order using the incident instant plus elapsed minutes. Identical inputs produce the same events and outcome without sleeping or consulting the system clock.
+- **Coverage at each level.** Unavailable, on-leave and off-shift engineers are skipped immediately. Shifts use Asia/Kolkata time, include the start and exclude the end. A 22:00–06:00 shift spans midnight.
+- **Two separate deadlines.** A response exactly at its level timeout counts. A later response is ignored, and silence consumes the full timeout. The first accepted response stops escalation. An acknowledgement exactly at the overall target is compliant. A later one is breached. Exhaustion leaves acknowledgement time null.
+- **Explainable risk.** Ten rules inspect configuration and events, including the total timeout budget, missing coverage and consecutive timeouts. Findings are ordered by severity, with rule order breaking ties. Duplicate advice appears once. A compliant run can still expose a weak backup plan.
+- **Historical consistency.** Reports retain the policy, responders, scenario, timeline and versioned analysis. Edits and deletions do not rewrite old reports. Reruns match choices by engineer ID, drop removed assignments and require choices for new ones before resubmission.
+- **Input boundaries.** Express limits JSON to 100 KB. Zod checks request shapes, services check relationships and Mongoose validates stored records. Successful data responses use `{ success: true, message, data }`. Centralized errors use `{ success: false, message }` without stack traces. Readiness also includes database status on failure.
 
-For local development with MongoDB, set the server process variable `MONGODB_URI` to a database you control, for example `mongodb://127.0.0.1:27017/alertlab_dev` on a local disposable instance. Start the API with `npm.cmd start`. Keep private connection strings in server-side secret storage.
+## Installation and setup
 
-With a blank URI in development, the API warns once, health returns 200 and readiness returns 503. Production requires a URI. A configured connection must succeed before HTTP starts in either mode.
+Use Node.js 24 LTS (24.14 or newer on that line), npm 11, Git and an isolated MongoDB database. Run commands from the repository root. On Windows PowerShell, use `npm.cmd` if script execution is restricted.
 
-Vite exposes client variables to browsers at build time. Never put credentials in them. For deployment, configure the API URL before building, host the static output separately and set the server's allowed origin accordingly. The API does not serve the frontend.
+```sh
+git clone https://github.com/siddev10/AlertLab.git
+cd AlertLab
+npm ci
+```
 
-## Testing
+The root lockfile covers both workspaces. For a new checkout, use the [server example](server/.env.example) and [client example](client/.env.example) as templates for local settings or supply process variables. Keep private values out of Git.
 
-Run `npm test` without starting either service. Then run `npm run lint`, `npm run format:check`, `npm run build` and `npm audit`. See [verification notes](./docs/testing.md) for coverage and reproduction steps. [Agent guidelines](./AGENTS.md) and the [Code0 activity template](./docs/ai-development.md) are maintained separately.
+| Workspace | Variable            | Example or default                                                                   |
+| --------- | ------------------- | ------------------------------------------------------------------------------------ |
+| Server    | `PORT`              | `5000`                                                                               |
+| Server    | `NODE_ENV`          | `development`                                                                        |
+| Server    | `CLIENT_URL`        | `http://localhost:5173` (allowed browser origin)                                     |
+| Server    | `MONGODB_URI`       | Blank in the example. For local MongoDB use `mongodb://127.0.0.1:27017/alertlab_dev` |
+| Client    | `VITE_API_BASE_URL` | `http://localhost:5000/api` (public, includes the prefix)                            |
+
+For **MongoDB Atlas**, create a database user scoped to the assessment database, allow your client IP and supply the driver's connection string with the database name through the server environment. If DNS SRV lookups fail, use the cluster's standard non-SRV `mongodb://` connection string with the supplied hosts and options. Keep credentials out of client settings, logs and screenshots.
+
+## Running the application
+
+```sh
+npm run dev
+```
+
+Open [the dashboard](http://localhost:5173). The API base is `http://localhost:5000/api`. Use `npm run dev:client` and `npm run dev:server` for separate terminals.
+
+- [GET /api/health](http://localhost:5000/api/health) returns 200 for a running process.
+- [GET /api/ready](http://localhost:5000/api/ready) returns 200 when Mongoose is connected and 503 otherwise. A blank URI permits development startup with unavailable database features. Production requires a URI. A configured connection must succeed before the listener starts.
+
+For a production build, set the public API URL before `npm run build`. Serve `client/dist` on a static host that falls back to `index.html` for client routes such as `/history`. Keep API requests out of that fallback. Set the allowed client origin and production server settings, then run `npm start` for the API.
+
+## Example simulation
+
+1. In **Engineers**, create Asha Rao (`asha@example.com`, DevOps Engineer) and Ravi Shah (`ravi@example.com`, Site Reliability Engineer). Set both to available with 24×7 coverage.
+2. Create an active **Checkout escalation** policy for service **Checkout**, high severity, with a ten-minute acknowledgement target. Put Asha first with email and five minutes, then Ravi with SMS and ten minutes.
+3. In **Run Simulation**, select the policy. Enter **Checkout latency** for 20 December 2026 at 23:58 IST. Choose no response for Asha and acknowledgement after eight minutes for Ravi.
+4. Run the simulation. Asha times out at 00:03 the next day. Ravi acknowledges at 00:11. The report should show **13 minutes, breached by 3 minutes**.
+5. Inspect the high-severity target breach, the 15-minute timeout budget and the primary timeout. Review the advice about responder order and shorter timeouts.
+6. Open **History**, find the report and select **Run Again**. Change Ravi's delay to five minutes and submit. Compare the new compliant result at exactly ten minutes with the original breach. The timeout budget still warrants attention.
+
+## Testing and quality assurance
+
+The Phase 9A run passed **449 tests in 16 files** on Node 24.14.0 and npm 11.9.0. The 119 client tests cover dashboard, management and simulation behaviour. The 330 server tests cover models, HTTP contracts, readiness, timing, snapshots and risk rules. Passing tests do not establish a coverage percentage.
+
+| Root command           | Check                                       |
+| ---------------------- | ------------------------------------------- |
+| `npm test`             | Run both Vitest suites once                 |
+| `npm run lint`         | Check JavaScript and JSX with ESLint        |
+| `npm run format:check` | Check formatting with Prettier              |
+| `npm run build`        | Compile the Vite client for production      |
+| `git diff --check`     | Check changed lines for whitespace problems |
+
+ESLint, the production build and the final Prettier check passed in Phase 9A. The build used the example API URL with local environment files disabled. [Earlier verification](docs/testing.md) records separate disposable MongoDB 8.0 integration tests and browser runs. Those checks exercised persistence, deletion and historical consistency. Phase 9A did not repeat database writes, Atlas connectivity or browser testing.
+
+## AI-assisted development
+
+Siddhant Devsale used Code0 for planning, implementation, regression tests and technical checks. Approved work was split into phases and tasks. Code0 explored the repository, translated requirements into validation and test cases, and helped implement the changes. Git records separate feature branches and merges. The table separates recorded developer decisions from AI-assisted work.
+
+| Objective                       | Code0 contribution                                                               | Developer involvement                                                | Evidence                                                  |
+| ------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| Separate health from readiness  | Implemented MongoDB startup and connection-state probes with mocks               | Approved the Phase 2 scope and merged PR #1                          | Health regressions and both readiness states passed       |
+| Keep historical data consistent | Added engineer, policy and simulation schema checks for assignments and outcomes | Requested a fresh Phase 2 plan and merged the model changes in PR #1 | 90 tests passed by the end of Phase 2                     |
+| Manage responders safely        | Built engineer CRUD, strict validation, deletion protection and HTTP tests       | Approved Phase 3 and merged PR #2                                    | 131 tests passed, including conflict and outage cases     |
+| Explain escalation risks        | Implemented ten rules, timeline metrics and recommendation deduplication         | Approved the Phase 6 rules and merged PR #5                          | Threshold and ordering tests passed in the 326-test suite |
+| Preserve risk evidence          | Extended saved reports and tested legacy records and source deletion             | Approved the persistence and verification tasks in Phase 6           | Five disposable MongoDB scenarios passed                  |
+
+Review mattered where a green test run could hide a misunderstood requirement. For example, an older report with no analysis must remain distinguishable from a run with no findings. Browser checks also exercised keyboard navigation, retries and mobile layouts beyond the unit tests. The records do not identify every manual reviewer or establish which checks the developer personally repeated.
+
+See the [Code0 activity record](docs/ai-development.md) for prompt summaries, commits, limitations and the final documentation audit.
+
+## Supporting documentation
+
+[Architecture](docs/architecture.md) · [API contracts](docs/api-documentation.md) · [Simulation engine](docs/simulation-engine.md) · [Risk rules](docs/risk-analysis.md) · [Testing and reproduction](docs/testing.md) · [AI development](docs/ai-development.md)
+
+## Limitations and future improvements
+
+AlertLab is a standalone assessment project. It models acknowledgement using supplied responses and one timezone. It cannot verify delivery, predict human behaviour or measure incident resolution. The API has no authentication. Keep it on a trusted development network with disposable data.
+
+Possible future work includes access controls, multi-timezone schedules and comparisons across multiple scenarios. No public deployment is required to run the walkthrough locally.
+
+## Author
+
+**Siddhant Devsale** · [siddev10/AlertLab on GitHub](https://github.com/siddev10/AlertLab)
