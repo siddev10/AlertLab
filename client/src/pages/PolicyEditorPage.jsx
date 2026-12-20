@@ -1,7 +1,7 @@
 import { useCallback, useContext, useRef, useState } from 'react';
 import { useNavigate, useParams, useBlocker } from 'react-router';
 import { ArrowLeft, Save, X, Plus, BellRing } from 'lucide-react';
-import { engineers, policies, publicError } from '@/api/management.js';
+import { loadPolicy, policies, publicError } from '@/api/management.js';
 import useResource from '@/hooks/useResource.js';
 import Button from '@/components/ui/Button.jsx';
 import { Field, Toggle, focusInvalid } from '@/components/ui/Fields.jsx';
@@ -20,21 +20,6 @@ import {
   severities,
 } from '@/utils/policy.js';
 
-async function loadPolicy(id, signal) {
-  const policy = await policies.get(id, signal);
-  await Promise.all(
-    policy.escalationLevels.map(async (level) => {
-      if (!level.engineer) return;
-      try {
-        level.engineer = await engineers.get(level.engineerId, signal);
-      } catch (err) {
-        if (err.response?.status === 404) level.engineer = null;
-        else throw err;
-      }
-    }),
-  );
-  return policy;
-}
 function Editor({ policy }) {
   const [form, setForm] = useState(() => policyDraft(policy));
   const [dirty, setDirty] = useState(false);

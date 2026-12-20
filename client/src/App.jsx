@@ -5,8 +5,10 @@ import EngineersPage from '@/pages/EngineersPage.jsx';
 import PoliciesPage from '@/pages/PoliciesPage.jsx';
 import PolicyEditorPage from '@/pages/PolicyEditorPage.jsx';
 import ToastProvider from '@/components/ui/Toast.jsx';
-import { navigation } from '@/constants/navigation.js';
-import { Placeholder, NotFound } from '@/pages/RoutePages.jsx';
+import SimulationPage from '@/pages/SimulationPage.jsx';
+import HistoryPage from '@/pages/HistoryPage.jsx';
+import ReportPage from '@/pages/ReportPage.jsx';
+import { NotFound } from '@/pages/RoutePages.jsx';
 
 export default createRoutesFromElements(
   <Route
@@ -21,13 +23,9 @@ export default createRoutesFromElements(
     <Route path="/policies" element={<PoliciesPage />} />
     <Route path="/policies/new" element={<PolicyEditorPage />} />
     <Route path="/policies/:id/edit" element={<PolicyEditorPage />} />
-    {navigation
-      .flatMap((group) => group.items)
-      .filter((item) => ['/simulate', '/history'].includes(item.path))
-      .map(({ path, label }) => (
-        <Route key={path} path={path} element={<Placeholder title={label} />} />
-      ))}
-    <Route path="/simulations/:id" element={<Placeholder title="Simulation report" />} />
+    <Route path="/simulate" element={<SimulationPage />} />
+    <Route path="/history" element={<HistoryPage />} />
+    <Route path="/simulations/:id" element={<ReportPage />} />
     <Route path="*" element={<NotFound />} />
   </Route>,
 );

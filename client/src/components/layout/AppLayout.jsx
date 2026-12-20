@@ -86,12 +86,16 @@ export default function AppLayout() {
   const api = useResource(health, revision + check);
   const database = useResource(readiness, revision + check);
   const status = { api, database, checkAgain };
+  // Query-only filter and policy changes must not steal keyboard focus.
+  const routeKey = ['/history', '/simulate'].includes(location.pathname)
+    ? location.pathname + (new URLSearchParams(location.search).get('from') ?? '')
+    : location.key;
   useEffect(() => {
     drawer.current.close();
-    if (location.hash || location.pathname !== '/' || location.key !== 'default')
+    if (location.hash || location.pathname !== '/' || routeKey !== 'default')
       main.current.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-  }, [location]);
+  }, [location.hash, location.pathname, routeKey]);
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 64rem)');
     function close() {
