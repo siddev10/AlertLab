@@ -1,3 +1,30 @@
+# Phase 6 verification
+
+On 20 December 2026 the working tree passed 326 tests in 12 files, up from 276 in 11. The [rule suite](../server/tests/riskAnalysis.test.js) exercises exact thresholds, overnight shifts, unused levels, skip reasons, timeout streaks, ordering, deduplication and immutable inputs. The [route suite](../server/tests/simulationRoutes.test.js) now expects PRIMARY_TIMEOUT and its advice for the eight-minute fixture. It also checks strict input rejection, version validation, legacy arrays and compact history.
+
+Run from the repository root in PowerShell with dependencies installed and `mongod` on PATH.
+
+```powershell
+npm.cmd test
+node server/tests/verifyRiskMongo.js
+npm.cmd run lint
+npm.cmd run format:check
+npm.cmd run build
+git diff --check
+```
+
+The [integration check](../server/tests/verifyRiskMongo.js) uses test mode, a fresh loopback process and a temporary directory in the checkout. It verifies the process ID before inserting synthetic data, then stops that process and removes its directory. Both responders have 24-hour coverage with 5 and 3 minute timeouts. These results passed on local MongoDB 8.0.
+
+| Case | Scenario                                        | Target | Acknowledgement | Overall risk | Findings in order       |
+| ---- | ----------------------------------------------- | ------ | --------------- | ------------ | ----------------------- |
+| A    | Primary times out, backup responds in 3 minutes | 10     | 8               | medium       | R09                     |
+| B    | Immediate primary acknowledgement               | 10     | 0               | none         | none                    |
+| C    | Same responses as A                             | 6      | 8               | high         | R02, R05, R09           |
+| D    | Both time out                                   | 6      | null            | critical     | R01, R10, R05, R09      |
+| E    | Both on leave                                   | 6      | null            | critical     | R01, R03, R05, R06, R07 |
+
+The check compared full detail after a target change and after source deletion. It also verified legacy detail and compact history for all six records, including the distinction between B and an unversioned copy. This check covers local persistence only. See [rule definitions](./risk-analysis.md).
+
 # Phase 5 verification
 
 Node 24.14.0 and npm 11.9.0: `npm.cmd test` passed **276 tests in 11 files** (202 previous, 74 new). Run the [root checks](#phase-3-verification) below. The [Vitest configuration](../server/vitest.config.js) disables Vite environment-file loading; the app also skips dotenv in test mode.

@@ -82,8 +82,15 @@ it('persists the complete report using one unordered lookup and no live joins on
       incidentTime: '2026-12-20T18:00:00.000Z',
       policyId,
       scenario: input.scenario,
-      risks: [],
-      recommendations: [],
+      riskAnalysisVersion: 1,
+      risks: [
+        {
+          code: 'PRIMARY_TIMEOUT',
+          severity: 'medium',
+          message: 'The primary responder timed out after 5 minutes.',
+        },
+      ],
+      recommendations: ['Review primary response coverage and the first timeout.'],
       outcome: 'compliant',
       acknowledgementMinutes: 8,
       summary: {
@@ -98,6 +105,10 @@ it('persists the complete report using one unordered lookup and no live joins on
         elapsedMinutes: 8,
         acknowledgingEngineer: { engineer: second, name: 'Lee' },
         targetDeltaMinutes: 2,
+        riskAnalysisAvailable: true,
+        overallRisk: 'medium',
+        riskCount: 1,
+        riskBreakdown: { critical: 0, high: 0, medium: 1, low: 0 },
       },
     },
   });
@@ -117,6 +128,11 @@ it('persists the complete report using one unordered lookup and no live joins on
     shiftEnd: '06:00',
   });
   expect(insert).toHaveBeenCalledOnce();
+  expect(saved).toMatchObject({
+    riskAnalysisVersion: 1,
+    risks: body.data.risks,
+    recommendations: body.data.recommendations,
+  });
   expect(saved.timeline[3]).not.toHaveProperty('level');
   expect(lookup.mock.calls[0][0]._id.$in.map(String)).toEqual([first, second]);
   policy.name = 'Edited';
@@ -139,6 +155,10 @@ it('distinguishes zero minutes from exhaustion and retains unvisited snapshots',
     acknowledgementMinutes: 0,
     targetDeltaMinutes: 10,
     levelsEvaluated: 1,
+    riskAnalysisAvailable: true,
+    overallRisk: 'none',
+    riskCount: 0,
+    riskBreakdown: { critical: 0, high: 0, medium: 0, low: 0 },
   });
   expect(body.data.responderSnapshot).toHaveLength(2);
 });
@@ -184,6 +204,16 @@ it.each([
   { scenario: [primary, { ...backup, availability: 'available' }] },
   { targetMinutes: 25 },
   { policySnapshot: {} },
+  ...[
+    'risks',
+    'recommendations',
+    'riskAnalysisVersion',
+    'riskCount',
+    'overallRisk',
+    'riskBreakdown',
+    'riskAnalysisAvailable',
+    'summary',
+  ].map((key) => ({ [key]: 1 })),
   ...[-1, 0.1, 1441, '3', null, undefined].map((delayMinutes) => ({
     scenario: [primary, { ...backup, delayMinutes }],
   })),
@@ -275,11 +305,22 @@ it('filters literal incident names, pages in stable order and returns only summa
     success: true,
     message: 'Simulations retrieved',
     data: {
-      simulations: [{ policyName: 'Payments', acknowledgementMinutes: 8 }],
+      simulations: [
+        {
+          policyName: 'Payments',
+          acknowledgementMinutes: 8,
+          riskAnalysisAvailable: true,
+          overallRisk: 'medium',
+          riskCount: 1,
+        },
+      ],
       pagination: { page: 2, limit: 2, total: 3, totalPages: 2 },
     },
   });
   expect(body.data.simulations[0]).not.toHaveProperty('timeline');
+  expect(options.projection).toMatchObject({ 'risks.severity': 1, riskAnalysisVersion: 1 });
+  for (const key of ['risks', 'recommendations', 'riskBreakdown', 'riskAnalysisVersion'])
+    expect(body.data.simulations[0]).not.toHaveProperty(key);
   expect(body.data.simulations[0]).not.toHaveProperty('responderSnapshot');
 });
 
@@ -291,4 +332,33 @@ it('defaults to page one with ten rows per page', async () => {
     simulations: [],
     pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
   });
+});
+
+it.each([true, false])('preserves unversioned arrays, empty=%s', async (empty) => {
+  await run().expect(201);
+  delete saved.riskAnalysisVersion;
+  if (empty) {
+    saved.risks = [];
+    saved.recommendations = [];
+  }
+  const {
+    body: { data },
+  } = await request(app)
+    .get(url + '/' + saved._id)
+    .expect(200);
+  expect(data.risks).toEqual(saved.risks);
+  expect(data.recommendations).toEqual(saved.recommendations);
+  expect(data.summary).toMatchObject({
+    riskAnalysisAvailable: false,
+    overallRisk: null,
+    riskCount: null,
+    riskBreakdown: null,
+  });
+});
+
+it.each([0, -1, 1.5])('rejects invalid analysis version %s', async (riskAnalysisVersion) => {
+  await run().expect(201);
+  await expect(new Simulation({ ...saved, riskAnalysisVersion }).validate()).rejects.toHaveProperty(
+    'errors.riskAnalysisVersion',
+  );
 });

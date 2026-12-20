@@ -1,4 +1,4 @@
-# AlertLab API — Phase 5
+# AlertLab API — Phase 6
 
 Development base URL: `http://localhost:5000/api`. Responses use JSON.
 
@@ -146,7 +146,7 @@ Requires MongoDB. These routes create and read reports; there are no edit or del
 
 ### POST /simulations/run
 
-Send JSON with exactly these fields. This example and both responses below were captured from the disposable local check. Replace the IDs with those of your own test policy and engineers.
+Send JSON with exactly these fields. Replace the IDs with those of your own test policy and engineers. The full examples adapt the Phase 5 fixture to version 1. The risk excerpt and history row below come from the Phase 6 disposable check.
 
 ```json
 {
@@ -287,8 +287,15 @@ Send JSON with exactly these fields. This example and both responses below were 
         "description": "Acknowledged within the target."
       }
     ],
-    "risks": [],
-    "recommendations": [],
+    "riskAnalysisVersion": 1,
+    "risks": [
+      {
+        "code": "PRIMARY_TIMEOUT",
+        "severity": "medium",
+        "message": "The primary responder timed out after 5 minutes."
+      }
+    ],
+    "recommendations": ["Review primary response coverage and the first timeout."],
     "outcome": "compliant",
     "acknowledgementMinutes": 8,
     "_id": "6b27862404b1d8e8d53ce27a",
@@ -296,6 +303,10 @@ Send JSON with exactly these fields. This example and both responses below were 
     "updatedAt": "2026-12-20T07:39:16.771Z",
     "__v": 0,
     "summary": {
+      "riskAnalysisAvailable": true,
+      "overallRisk": "medium",
+      "riskCount": 1,
+      "riskBreakdown": { "critical": 0, "high": 0, "medium": 1, "low": 0 },
       "_id": "6b27862404b1d8e8d53ce27a",
       "createdAt": "2026-12-20T07:39:16.771Z",
       "incidentName": "Payments [API]",
@@ -318,6 +329,26 @@ Send JSON with exactly these fields. This example and both responses below were 
       "levelsEvaluated": 2,
       "targetDeltaMinutes": 2
     }
+  }
+}
+```
+
+#### Risk fields
+
+All analysis fields are server-generated. Sending them on creation returns 400. Version 1 stores ordered findings and unique recommendation strings. See the [rule table](./risk-analysis.md) for codes and severities. The summary counts findings by severity and reports the highest severity separately from policy severity.
+
+Captured fields from scenario B, an immediate acknowledgement with no findings, appear below. For unversioned records the version is absent, stored arrays are preserved, availability is false and all three aggregates are null.
+
+```json
+{
+  "riskAnalysisVersion": 1,
+  "risks": [],
+  "recommendations": [],
+  "summary": {
+    "riskAnalysisAvailable": true,
+    "overallRisk": "none",
+    "riskCount": 0,
+    "riskBreakdown": { "critical": 0, "high": 0, "medium": 0, "low": 0 }
   }
 }
 ```
@@ -349,7 +380,10 @@ Optional single-value parameters: `outcome` (compliant, breached or unacknowledg
         "severity": "critical",
         "targetMinutes": 10,
         "outcome": "compliant",
-        "acknowledgementMinutes": 8
+        "acknowledgementMinutes": 8,
+        "riskAnalysisAvailable": true,
+        "overallRisk": "medium",
+        "riskCount": 1
       }
     ],
     "pagination": {
@@ -359,6 +393,27 @@ Optional single-value parameters: `outcome` (compliant, breached or unacknowledg
       "totalPages": 1
     }
   }
+}
+```
+
+History omits the version, arrays and breakdown. A legacy row has false availability and null risk and count. This is the captured row for scenario A.
+
+```json
+{
+  "_id": "6b2793c18ff714ae52cf8937",
+  "createdAt": "2026-12-20T08:37:21.580Z",
+  "incidentName": "A",
+  "incidentTime": "2026-12-20T18:28:00.000Z",
+  "policyId": "6b2793c18ff714ae52cf8936",
+  "policyName": "Payments",
+  "serviceName": "API",
+  "severity": "critical",
+  "targetMinutes": 10,
+  "outcome": "compliant",
+  "acknowledgementMinutes": 8,
+  "riskAnalysisAvailable": true,
+  "overallRisk": "medium",
+  "riskCount": 1
 }
 ```
 

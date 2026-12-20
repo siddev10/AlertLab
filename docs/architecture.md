@@ -1,4 +1,4 @@
-# Architecture — Phase 5
+# Architecture — Phase 6
 
 ```mermaid
 flowchart LR
@@ -61,6 +61,8 @@ List and detail reads use plain objects. A single projected lookup per nonempty 
 ## Simulation requests
 
 The [simulation service](../server/src/services/simulationService.js) reads an active policy and all assigned engineers with one additional query. It validates the stored configuration, maps records by ID and captures every level, including unvisited backups. The [engine](./simulation-engine.md) consumes only plain snapshots, scenario entries and an explicit incident instant. The service waits for a successful insert before returning 201.
+
+The [risk analyzer](./risk-analysis.md) consumes the completed simulation and shared timeline metrics before persistence. A single insert saves the snapshots, timeline, outcome, optional positive integer `riskAnalysisVersion` (1 for new runs), risks and recommendations. The schema has no version default. No migration or additional database call is required. History projects only the version and `risks.severity` for aggregation. Policy severity remains independent.
 
 Detail reads use only the saved document. Summary counters and event display fields are derived from stored evidence, not current assignments. List reads project history columns and count matches concurrently. As with policy requests, separate reads can see different concurrent writes. No simulation update or deletion routes are exposed.
 

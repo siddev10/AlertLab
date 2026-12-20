@@ -54,6 +54,7 @@ const simulationSchema = new Schema(
     responderSnapshot: { type: [responder], required: true, validate: matchesPolicy },
     scenario: { type: [scenarioEntry], required: true, validate: matchesPolicy },
     timeline: [event],
+    riskAnalysisVersion: { type: Number, min: 1, validate: Number.isInteger },
     risks: [risk],
     recommendations: [text],
     outcome: { type: String, required: true, enum: ['compliant', 'breached', 'unacknowledged'] },
