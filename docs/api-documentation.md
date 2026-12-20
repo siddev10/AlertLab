@@ -1,4 +1,4 @@
-# AlertLab API — Phase 4
+# AlertLab API — Phase 5
 
 Development base URL: `http://localhost:5000/api`. Responses use JSON.
 
@@ -139,6 +139,237 @@ Failures use `{ "success": false, "message": "..." }`:
 - **404** `Policy not found` for a valid but absent policy ID.
 - **409** `Engineer is referenced by a policy` on blocked engineer deletion, or `Policy changed; reload and retry` on a detected save version conflict.
 - **503** `Database unavailable` for a disconnected database or connectivity failure. **500** `Internal server error` for unexpected failures.
+
+## Simulations
+
+Requires MongoDB. These routes create and read reports; there are no edit or delete routes. See the [engine walkthrough](./simulation-engine.md) for the timing rules.
+
+### POST /simulations/run
+
+Send JSON with exactly these fields. This example and both responses below were captured from the disposable local check. Replace the IDs with those of your own test policy and engineers.
+
+```json
+{
+  "incidentName": "Payments [API]",
+  "incidentTime": "2026-12-20T23:58:00+05:30",
+  "policyId": "6b27862404b1d8e8d53ce279",
+  "scenario": [
+    {
+      "engineer": "6b27862404b1d8e8d53ce277",
+      "response": "no_response"
+    },
+    {
+      "engineer": "6b27862404b1d8e8d53ce278",
+      "response": "acknowledge",
+      "delayMinutes": 3
+    }
+  ]
+}
+```
+
+- `incidentName`: 1–150 characters after trimming. `incidentTime`: ISO 8601 date and time with `Z` or an explicit offset such as `+05:30`. Dates are stored as instants with millisecond precision and returned in UTC.
+- `policyId` and each `engineer`: 24 hexadecimal characters. Supply one entry per assigned engineer, including anyone unavailable or never reached. Order is irrelevant; case variants of an ID are duplicates.
+- `response`: either `no_response` with no delay field, or `acknowledge` with a JSON integer `delayMinutes` from 0 through 1440. A delay beyond the level timeout is valid but ignored after timeout. Additional fields at either depth are rejected. Policy and engineer settings come only from the database.
+
+**201** after persistence. Each engineer event has a one-based level, name and configured channel from the snapshots. A channel on a skipped event does not mean a notification was sent. Summary counts refer to evaluated levels. `targetDeltaMinutes` is target minus acknowledgement: positive is remaining time, negative is overrun, zero is exactly on target. On exhaustion it, `acknowledgingEngineer` and `acknowledgementMinutes` are null; `elapsedMinutes` is still the full simulated duration.
+
+```json
+{
+  "success": true,
+  "message": "Simulation created",
+  "data": {
+    "incidentName": "Payments [API]",
+    "incidentTime": "2026-12-20T18:28:00.000Z",
+    "policyId": "6b27862404b1d8e8d53ce279",
+    "policySnapshot": {
+      "name": "Payments",
+      "serviceName": "Gateway",
+      "severity": "critical",
+      "targetMinutes": 10,
+      "isActive": true,
+      "escalationLevels": [
+        {
+          "engineerId": "6b27862404b1d8e8d53ce277",
+          "timeoutMinutes": 5,
+          "channel": "sms"
+        },
+        {
+          "engineerId": "6b27862404b1d8e8d53ce278",
+          "timeoutMinutes": 5,
+          "channel": "sms"
+        }
+      ]
+    },
+    "responderSnapshot": [
+      {
+        "name": "Sam",
+        "email": "sam@example.org",
+        "role": "Cloud Engineer",
+        "availability": "available",
+        "is24x7": false,
+        "shiftStart": "22:00",
+        "shiftEnd": "06:00",
+        "engineer": "6b27862404b1d8e8d53ce277"
+      },
+      {
+        "name": "Lee",
+        "email": "lee@example.org",
+        "role": "Cloud Engineer",
+        "availability": "available",
+        "is24x7": false,
+        "shiftStart": "22:00",
+        "shiftEnd": "06:00",
+        "engineer": "6b27862404b1d8e8d53ce278"
+      }
+    ],
+    "scenario": [
+      {
+        "engineer": "6b27862404b1d8e8d53ce277",
+        "response": "no_response"
+      },
+      {
+        "engineer": "6b27862404b1d8e8d53ce278",
+        "response": "acknowledge",
+        "delayMinutes": 3
+      }
+    ],
+    "timeline": [
+      {
+        "type": "incident_triggered",
+        "timestamp": "2026-12-20T18:28:00.000Z",
+        "elapsedMinutes": 0,
+        "description": "Incident triggered."
+      },
+      {
+        "type": "notified",
+        "timestamp": "2026-12-20T18:28:00.000Z",
+        "elapsedMinutes": 0,
+        "engineer": "6b27862404b1d8e8d53ce277",
+        "description": "Notified Sam via sms.",
+        "engineerName": "Sam",
+        "level": 1,
+        "channel": "sms"
+      },
+      {
+        "type": "timeout",
+        "timestamp": "2026-12-20T18:33:00.000Z",
+        "elapsedMinutes": 5,
+        "engineer": "6b27862404b1d8e8d53ce277",
+        "description": "No acknowledgement from Sam within 5 min.",
+        "engineerName": "Sam",
+        "level": 1,
+        "channel": "sms"
+      },
+      {
+        "type": "notified",
+        "timestamp": "2026-12-20T18:33:00.000Z",
+        "elapsedMinutes": 5,
+        "engineer": "6b27862404b1d8e8d53ce278",
+        "description": "Notified Lee via sms.",
+        "engineerName": "Lee",
+        "level": 2,
+        "channel": "sms"
+      },
+      {
+        "type": "acknowledged",
+        "timestamp": "2026-12-20T18:36:00.000Z",
+        "elapsedMinutes": 8,
+        "engineer": "6b27862404b1d8e8d53ce278",
+        "description": "Lee acknowledged the incident.",
+        "engineerName": "Lee",
+        "level": 2,
+        "channel": "sms"
+      },
+      {
+        "type": "outcome",
+        "timestamp": "2026-12-20T18:36:00.000Z",
+        "elapsedMinutes": 8,
+        "description": "Acknowledged within the target."
+      }
+    ],
+    "risks": [],
+    "recommendations": [],
+    "outcome": "compliant",
+    "acknowledgementMinutes": 8,
+    "_id": "6b27862404b1d8e8d53ce27a",
+    "createdAt": "2026-12-20T07:39:16.771Z",
+    "updatedAt": "2026-12-20T07:39:16.771Z",
+    "__v": 0,
+    "summary": {
+      "_id": "6b27862404b1d8e8d53ce27a",
+      "createdAt": "2026-12-20T07:39:16.771Z",
+      "incidentName": "Payments [API]",
+      "incidentTime": "2026-12-20T18:28:00.000Z",
+      "policyId": "6b27862404b1d8e8d53ce279",
+      "policyName": "Payments",
+      "serviceName": "Gateway",
+      "severity": "critical",
+      "targetMinutes": 10,
+      "outcome": "compliant",
+      "acknowledgementMinutes": 8,
+      "elapsedMinutes": 8,
+      "acknowledgingEngineer": {
+        "engineer": "6b27862404b1d8e8d53ce278",
+        "name": "Lee"
+      },
+      "engineersNotified": 2,
+      "engineersSkipped": 0,
+      "timeouts": 1,
+      "levelsEvaluated": 2,
+      "targetDeltaMinutes": 2
+    }
+  }
+}
+```
+
+### GET /simulations/:id
+
+Supply a 24-hex report ID. **200** with `success: true`, message `Simulation retrieved` and the same complete `data` as above. No current policy or engineer is required.
+
+### GET /simulations
+
+Example: `GET /api/simulations?policyId=6b27862404b1d8e8d53ce279&outcome=compliant&search=%5Bapi%5D&limit=1`.
+
+Optional single-value parameters: `outcome` (compliant, breached or unacknowledged), `policyId` (24 hex), `search` (literal case-insensitive incident-name substring, at most 100 characters, no NUL), `page` and `limit` (positive decimal integers, defaults 1 and 10, limit at most 100, safe integer offset). Filters combine with AND. Newest creation first, then descending ID. **200** with compact rows; no matches means an empty array and zero total pages.
+
+```json
+{
+  "success": true,
+  "message": "Simulations retrieved",
+  "data": {
+    "simulations": [
+      {
+        "_id": "6b27862404b1d8e8d53ce27a",
+        "createdAt": "2026-12-20T07:39:16.771Z",
+        "incidentName": "Payments [API]",
+        "incidentTime": "2026-12-20T18:28:00.000Z",
+        "policyId": "6b27862404b1d8e8d53ce279",
+        "policyName": "Payments",
+        "serviceName": "Gateway",
+        "severity": "critical",
+        "targetMinutes": 10,
+        "outcome": "compliant",
+        "acknowledgementMinutes": 8
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 1,
+      "total": 1,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+### Simulation errors
+
+Failures use `{ "success": false, "message": "..." }`. Request validation precedes the database readiness check.
+
+- **400** `Invalid simulation request` or `Scenario must match policy engineers`.
+- **404** `Policy not found` or `Simulation not found`.
+- **409** `Policy is inactive` or `Incomplete policy configuration` (including dangling assignments).
+- **503** `Database unavailable`; **500** `Internal server error` for unexpected failures. A failed write does not return a report.
 
 ## Errors
 

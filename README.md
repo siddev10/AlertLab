@@ -8,7 +8,7 @@ AlertLab is a standalone incident escalation simulator for DevOps and site relia
 
 An escalation policy can look complete but still leave an incident unanswered. An engineer may be off shift, a backup may be unavailable, or timeouts may consume the acknowledgement budget before a responder is notified.
 
-The planned simulator will replay hypothetical incidents against a policy using a virtual clock. A timeline will show who was eligible, how long each level took, whether the target was met, and what to change before a real incident.
+The simulator replays hypothetical incidents against a policy using a virtual clock. Its timeline shows who was eligible, how long each level took and whether the acknowledgement target was met.
 
 ## Implementation status
 
@@ -20,7 +20,7 @@ The planned simulator will replay hypothetical incidents against a policy using 
 
 **Phase 4** adds [escalation policy management](./docs/api-documentation.md#policies) at `/api/policies`. Create, search, paginate, retrieve, edit, reorder and delete policies. Each policy references 1–10 distinct engineers. Unavailable responders and timeouts exceeding the target are allowed so teams can test risky configurations later. Even inactive policies block deletion of assigned engineers. Removing policies does not erase simulation snapshots. See the [PowerShell walkthrough](./docs/testing.md#manual-policy-checks).
 
-Simulation execution, risk analysis, dashboards and notification delivery remain outside this phase.
+**Phase 5** adds [simulation execution and history](./docs/api-documentation.md#simulations). Run an active policy with `POST /api/simulations/run`, list reports with `GET /api/simulations` and retrieve one with `GET /api/simulations/:id`. Reports retain their original policy and responders. See the [algorithm](./docs/simulation-engine.md) and [PowerShell walkthrough](./docs/testing.md#manual-simulation-checks). Risk analysis, dashboards and notification delivery remain out of scope.
 
 ## Architecture and stack
 

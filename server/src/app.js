@@ -8,6 +8,7 @@ import engineerRouter from './routes/engineerRoutes.js';
 import healthRouter from './routes/health.js';
 import policyRouter from './routes/policyRoutes.js';
 import readyRouter from './routes/ready.js';
+import simulationRouter from './routes/simulationRoutes.js';
 
 const app = express();
 app.use(helmet());
@@ -21,6 +22,7 @@ app.use('/api/health', healthRouter);
 app.use('/api/ready', readyRouter);
 app.use('/api/engineers', engineerRouter);
 app.use('/api/policies', policyRouter);
+app.use('/api/simulations', simulationRouter);
 app.use(notFound);
 app.use(handleError);
 
