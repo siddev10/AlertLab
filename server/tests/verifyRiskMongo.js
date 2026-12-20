@@ -17,6 +17,12 @@ const api = request(app);
 const url = '/api/simulations';
 
 async function verify() {
+  async function summary() {
+    return (await api.get('/api/dashboard/summary').expect(200)).body.data;
+  }
+  const empty = await summary();
+  assert.equal(empty.simulations.total, 0);
+  assert.equal(empty.simulations.averageAcknowledgementMinutes, null);
   const people = await Engineer.create(
     ['Sam', 'Lee'].map((name) => ({
       name,
@@ -83,6 +89,10 @@ async function verify() {
   }
   await run('A', [null, 3], ['PRIMARY_TIMEOUT'], 'medium', 8);
   await run('B', [0, null], [], 'none', 0);
+  const initial = await summary();
+  assert.deepEqual(initial.engineers, { total: 2, available: 2 });
+  assert.deepEqual(initial.policies, { total: 1, active: 1 });
+  assert.equal(initial.simulations.averageAcknowledgementMinutes, 4);
   policy.targetMinutes = 6;
   await policy.save();
   await checkDetails();
@@ -114,6 +124,10 @@ async function verify() {
     'critical',
     null,
   );
+  await Policy.updateOne({ _id: policy._id }, { isActive: false });
+  const inactive = await summary();
+  assert.deepEqual(inactive.engineers, { total: 2, available: 0 });
+  assert.deepEqual(inactive.policies, { total: 1, active: 0 });
   await Policy.deleteOne({ _id: policy._id });
   await Engineer.deleteMany({});
   await checkDetails();
@@ -123,6 +137,14 @@ async function verify() {
   delete legacy.riskAnalysisVersion;
   legacy.incidentName = 'Legacy';
   const { insertedId } = await Simulation.collection.insertOne(legacy);
+  assert.deepEqual((await summary()).simulations, {
+    total: 6,
+    compliant: 3,
+    breached: 1,
+    unacknowledged: 2,
+    averageAcknowledgementMinutes: 4,
+    risk: { critical: 2, high: 1, medium: 1, low: 0, none: 1, notAnalyzed: 1 },
+  });
   const {
     body: { data },
   } = await api.get(url + '/' + insertedId).expect(200);
