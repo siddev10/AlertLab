@@ -1,3 +1,13 @@
+# Phase 7A verification
+
+Run `npm.cmd test` from the root. The [client suite](../client/tests/dashboard.test.js) checks rendered metric and risk text, legacy handling, duration and IST formatting, status labels, failed responses and bounded history requests. The [dashboard API suite](../server/tests/dashboard.test.js) isolates connection state and aggregation calls to check readiness, empty totals and sanitized errors.
+
+Run `node server/tests/verifyRiskMongo.js` separately with `mongod` on PATH. The existing disposable integration check also verifies the dashboard against real aggregations: empty results, availability and active counts, six historical runs after source deletion, three compliant, one breached and two unacknowledged. Acknowledgements of 8, 0, 8 and 0 minutes average 4, excluding both nulls. The unversioned copy is separate from the analyzed run with no findings.
+
+For browser checks, open the overview at 100% zoom at 1920×1080, 1440×900, 1366×768, 1280×720, 768×1024 and 390×844. Compare the document element's scroll width with its client width, not just the body width. Verify that only the table scrolls horizontally, the drawer contains keyboard focus, Escape restores focus and navigation closes the drawer.
+
+Use an isolated test API or intercepted requests for delayed, empty, populated, unavailable and partial responses. Fail summary and history separately, then retry successfully. Confirm retained data is marked stale and the IST update time does not advance on failure. Check health and readiness independently. Test one, three and ten runs, including immediate acknowledgements and all-unacknowledged history. Only targets should be plotted for the latter, with a × beside each run number. Browser fixtures are not production data.
+
 # Phase 6 verification
 
 On 20 December 2026 the working tree passed 326 tests in 12 files, up from 276 in 11. The [rule suite](../server/tests/riskAnalysis.test.js) exercises exact thresholds, overnight shifts, unused levels, skip reasons, timeout streaks, ordering, deduplication and immutable inputs. The [route suite](../server/tests/simulationRoutes.test.js) now expects PRIMARY_TIMEOUT and its advice for the eight-minute fixture. It also checks strict input rejection, version validation, legacy arrays and compact history.

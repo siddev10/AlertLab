@@ -12,7 +12,7 @@ The simulator replays hypothetical incidents against a policy using a virtual cl
 
 ## Implementation status
 
-**Phase 1 — implemented:** a responsive initialization page checks the Express API, reports connection failures and supports retry. The API exposes process health, handles malformed input and unknown routes, and runs without a database. Workspaces share a lockfile, linting and formatting configuration.
+**Phase 1** introduced the initialization screen (replaced in Phase 7A), process health, HTTP error handling and shared workspace tooling.
 
 **Phase 2** adds MongoDB startup and shutdown, a [readiness probe](http://localhost:5000/api/ready) and Mongoose validation for engineers, ordered escalation policies and historical simulation records.
 
@@ -24,9 +24,11 @@ The simulator replays hypothetical incidents against a policy using a virtual cl
 
 **Phase 6** adds [ten risk rules](./docs/risk-analysis.md) to new simulations. Reports explain findings and suggest changes even when the incident meets its target. History distinguishes older reports from runs with zero findings. Dashboards and notification delivery remain outside this phase.
 
+**Phase 7A** replaces the initialization screen with a responsive dashboard. The [summary API](./docs/api-documentation.md#get-dashboardsummary) supplies global counts, acknowledgement averages and risk distribution. The dashboard compares the ten latest runs with their targets and links the five newest to report routes. Engineers, policies, run configuration, history and report pages are development placeholders; use the APIs for those workflows.
+
 ## Architecture and stack
 
-- [Client](./client): React, Vite, Tailwind CSS v4, React Router, Axios and Lucide React. Recharts is installed for later reporting.
+- [Client](./client): React, Vite, Tailwind CSS v4, React Router, Axios, Lucide React and Recharts.
 - [Server](./server): Node.js, Express, Zod, dotenv, CORS, Helmet and Morgan. Mongoose connects to MongoDB and defines the three document schemas.
 - Tooling: npm workspaces, Concurrently, Nodemon, ESLint, Prettier, Vitest and Supertest. Both workspaces use JavaScript ES modules.
 
@@ -34,10 +36,11 @@ The browser calls the API directly over HTTP. The [Express app](./server/src/app
 
 ## Getting started
 
-Use Node.js 24.14+ on the 24 LTS line and npm 11 (verified with Node 24.14.0 and npm 11.9.0). Start in the repository root with ports 5000 and 5173 free. No Atlas account, local MongoDB or environment files are needed.
+Use Node.js 24.14+ on the 24 LTS line and npm 11. Start in the repository root with ports 5000 and 5173 free. For dashboard data, start a local MongoDB instance first and set the process variable below. Omit that line to check the disconnected state without MongoDB.
 
 ```powershell
 npm.cmd install
+$env:MONGODB_URI = 'mongodb://127.0.0.1:27017/alertlab_dev'
 npm.cmd run dev
 ```
 

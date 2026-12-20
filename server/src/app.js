@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env.js';
 import { handleError, notFound } from './middleware/errors.js';
+import dashboardRouter from './routes/dashboardRoutes.js';
 import engineerRouter from './routes/engineerRoutes.js';
 import healthRouter from './routes/health.js';
 import policyRouter from './routes/policyRoutes.js';
@@ -20,6 +21,7 @@ if (env.NODE_ENV !== 'test') {
 app.use(express.json({ limit: '100kb' }));
 app.use('/api/health', healthRouter);
 app.use('/api/ready', readyRouter);
+app.use('/api/dashboard', dashboardRouter);
 app.use('/api/engineers', engineerRouter);
 app.use('/api/policies', policyRouter);
 app.use('/api/simulations', simulationRouter);

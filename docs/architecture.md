@@ -1,9 +1,9 @@
-# Architecture — Phase 6
+# Architecture — Phase 7A
 
 ```mermaid
 flowchart LR
   User[Browser] -->|loads React app| Vite[Vite dev server :5173]
-  User -->|GET /api/health via Axios| HTTP[Node listener :5000]
+  User -->|Axios requests| HTTP[Node listener :5000]
   HTTP --> App[Express app]
   Test[Vitest + Supertest] -->|imports app| App
   App --> Stack[Helmet, CORS, Morgan, JSON parser]
@@ -17,6 +17,8 @@ flowchart LR
   Policies --> Guard
   Stack --> Simulations[Simulation router]
   Simulations --> Guard
+  Stack --> Dashboard[Dashboard summary router]
+  Dashboard --> Guard
   Guard --> Controller[Resource controller]
   Controller --> Service[Resource service]
   Service --> Models[Engineer, Policy and Simulation models]
@@ -30,11 +32,17 @@ flowchart LR
 
 ## Boundaries
 
-- **Client:** React Router maps the root URL to the initialization page. A shared Axios client owns the API base URL and five-second timeout. The page cancels obsolete requests and checks the response contract before displaying success. Retry starts another request; there is no polling.
+- **Client:** React Router keeps one shell around the overview, development placeholders and 404. The shell checks process health and database readiness independently. Database status is unknown when health fails. The dashboard loads the global summary and one ten-row simulation page concurrently. Each request uses the shared Axios base URL and five-second timeout. Refresh and retry cancel obsolete work but retain previously loaded sections. Failures mark affected retained data as stale. The IST timestamp records completion of the last successful dashboard refresh, not the time the button was clicked. There is no polling.
 - **UI:** Tailwind's Vite plugin compiles CSS theme tokens. The `@` alias points at client source so future shadcn/ui-compatible primitives can live in `components/ui` without leaking page-specific logic.
 - **Server:** Zod validates runtime settings. Express middleware applies security headers, an allowed browser origin, metadata-only logging and a 100 KB JSON limit. Errors have a public JSON shape independent of exception details.
 - **Lifecycle** is owned by `server.js`. Importing the app or models opens no sockets. Process health remains independent of MongoDB.
 - **Build:** npm workspaces share dependencies through a single root lockfile. Vite produces a static bundle; the API runs as a separate Node process.
+
+## Dashboard reads
+
+The [summary service](../server/src/services/dashboardService.js) uses one aggregation per collection. Conditional sums compute both counts in each inventory read. A simulation projection selects the highest stored severity (or a distinct unversioned category) before grouping, so findings do not multiply outcome counts. The average ignores nulls. This scans history on the server but returns a fixed-size result without loading documents into Node. The reads and recent history are not a transactional snapshot; concurrent writes can appear on different refreshes.
+
+The client derives compliance from the global counts. The table retains newest-first creation order and the chart reverses that same page to plot oldest first. Times use Asia/Kolkata, not the browser timezone. Null acknowledgements break the actual series; no response is not zero elapsed time.
 
 ## MongoDB lifecycle
 

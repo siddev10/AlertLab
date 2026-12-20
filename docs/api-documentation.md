@@ -1,4 +1,4 @@
-# AlertLab API — Phase 6
+# AlertLab API — Phase 7A
 
 Development base URL: `http://localhost:5000/api`. Responses use JSON.
 
@@ -45,6 +45,33 @@ Use `GET /api/ready` to check database readiness. It takes no parameters, authen
 ```
 
 The readiness failure includes database state. General API errors use the envelope below.
+
+## GET /dashboard/summary
+
+`GET /api/dashboard/summary` takes no parameters. **200** returns global aggregates, not a page. Example for an empty database:
+
+```json
+{
+  "success": true,
+  "message": "Dashboard summary retrieved",
+  "data": {
+    "engineers": { "total": 0, "available": 0 },
+    "policies": { "total": 0, "active": 0 },
+    "simulations": {
+      "total": 0,
+      "compliant": 0,
+      "breached": 0,
+      "unacknowledged": 0,
+      "averageAcknowledgementMinutes": null,
+      "risk": { "critical": 0, "high": 0, "medium": 0, "low": 0, "none": 0, "notAnalyzed": 0 }
+    }
+  }
+}
+```
+
+Available means `availability: "available"`, not shift eligibility. Active means `isActive: true`. Compute compliance as 100 × compliant / total including unacknowledged runs; no runs means no rate. The average includes numeric zero, excludes null and is null if no one acknowledged. Counts are per run, not per finding. Each versioned report counts toward its highest severity or `none` for no findings. Exclude `notAnalyzed` from the risk denominator. Use `GET /api/simulations?limit=10` separately for recent runs.
+
+**503** `Database unavailable` for disconnection or driver connectivity failures; **500** `Internal server error` for unexpected failures. Both use the standard failure envelope.
 
 ## Engineers
 
