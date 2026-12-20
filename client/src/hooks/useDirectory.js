@@ -5,9 +5,9 @@ export function lastPage(page, totalPages) {
   return Math.min(page, Math.max(1, totalPages));
 }
 
-export default function useDirectory(resource, limit = 10) {
-  const [query, setQuery] = useState({ page: 1, limit });
-  const [input, setInput] = useState('');
+export default function useDirectory(resource, limit = 10, initial = {}) {
+  const [query, setQuery] = useState({ page: 1, limit, ...initial });
+  const [input, setInput] = useState(initial.search ?? '');
   const [version, setVersion] = useState(0);
   const search = input.trim();
   useEffect(() => {

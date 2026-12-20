@@ -31,7 +31,14 @@ The simulator replays hypothetical incidents against a policy using a virtual cl
 - **Engineers** (`/engineers`): search by name or email, filter by role or availability, add or edit responders, change availability inline and manage 24×7 or scheduled IST coverage. Remove all policy assignments before deleting a responder.
 - **Escalation Policies** (`/policies`): search by policy or service, filter, preview, activate, deactivate or delete. Create at `/policies/new` or edit at `/policies/:id/edit`. Choose 1–10 distinct responders, set channels and timeouts and move levels into the desired order. The live summary compares configured wait with the target; warnings are advisory, not simulated results.
 
-See [browser checks and screenshots](./docs/testing.md#phase-7b-verification). Run configuration, history and report pages are still placeholders; use the APIs for those workflows.
+See [browser checks and screenshots](./docs/testing.md#phase-7b-verification).
+**Phase 7C** completes the simulation workflow. [Browser evidence and reproduction steps](./docs/testing.md#phase-7c-verification) cover all three outcomes.
+
+1. **Run Simulation** (`/simulate`): choose an active policy or start from its preview. Enter an incident name and IST date and time, then choose immediate acknowledgement, primary timeout, all responders failing or a custom scenario. Late acknowledgements are allowed as inputs. The engine uses virtual time and sends no notifications.
+2. **Report** (`/simulations/:id`): compare actual acknowledgement against the target, inspect ordered events, review stored findings and recommendations, and expand the original configuration. Missing analysis in older reports is not the same as no findings.
+3. **History** (`/history`): search incidents, filter by policy and outcome, and page through saved results. **Run Again** starts an editable draft using the current policy. Configure new responders or choose another policy if the original is unavailable. Submitting creates a separate report. Return to the dashboard for refreshed metrics.
+
+Unsaved field edits are local to the page. After an ambiguous network failure, check history before retrying: the API does not deduplicate separate submissions.
 
 ## Architecture and stack
 

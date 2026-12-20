@@ -6,7 +6,7 @@ async function request(method, url, options) {
   return data.data;
 }
 
-function resource(path) {
+export function resource(path) {
   const url = '/' + path;
   return {
     async list(params, signal) {
@@ -27,6 +27,22 @@ function resource(path) {
 }
 export const engineers = resource('engineers');
 export const policies = resource('policies');
+
+export async function loadPolicy(id, signal) {
+  const policy = await policies.get(id, signal);
+  await Promise.all(
+    policy.escalationLevels.map(async (level) => {
+      if (!level.engineer) return;
+      try {
+        level.engineer = await engineers.get(level.engineerId, signal);
+      } catch (err) {
+        if (err.response?.status === 404) level.engineer = null;
+        else throw err;
+      }
+    }),
+  );
+  return policy;
+}
 
 export function publicError(error, operation) {
   switch (error.response?.status) {

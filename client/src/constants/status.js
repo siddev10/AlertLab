@@ -8,7 +8,7 @@ export const risks = {
   critical: { label: 'Critical', color: 'var(--color-danger)' },
   high: { label: 'High', color: '#ff9966' },
   medium: { label: 'Medium', color: 'var(--color-warning)' },
-  low: { label: 'Low', color: 'var(--color-accent)' },
+  low: { label: 'Low', color: '#79b8ff' },
   none: { label: 'None', color: 'var(--color-success)' },
 };
 

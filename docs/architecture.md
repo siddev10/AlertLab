@@ -1,4 +1,4 @@
-# Architecture — Phase 7B
+# Architecture — Phase 7C
 
 ```mermaid
 flowchart LR
@@ -32,7 +32,7 @@ flowchart LR
 
 ## Boundaries
 
-- **Client:** React Router keeps one shell around the overview, development placeholders and 404. The shell checks process health and database readiness independently. Database status is unknown when health fails. The dashboard loads the global summary and one ten-row simulation page concurrently. Each request uses the shared Axios base URL and five-second timeout. Refresh and retry cancel obsolete work but retain previously loaded sections. Failures mark affected retained data as stale. The IST timestamp records completion of the last successful dashboard refresh, not the time the button was clicked. There is no polling.
+- **Client:** React Router keeps one shell around the overview, configuration, simulations, history, reports and 404. The shell checks process health and database readiness independently. Database status is unknown when health fails. The dashboard loads the global summary and one ten-row simulation page concurrently. Each request uses the shared Axios base URL and five-second timeout. Refresh and retry cancel obsolete work but retain previously loaded sections. Failures mark affected retained data as stale. The IST timestamp records completion of the last successful dashboard refresh, not the time the button was clicked. There is no polling.
 - **UI:** Tailwind's Vite plugin compiles CSS theme tokens. The `@` alias points at client source so future shadcn/ui-compatible primitives can live in `components/ui` without leaking page-specific logic.
 - **Server:** Zod validates runtime settings. Express middleware applies security headers, an allowed browser origin, metadata-only logging and a 100 KB JSON limit. Errors have a public JSON shape independent of exception details.
 - **Lifecycle** is owned by `server.js`. Importing the app or models opens no sockets. Process health remains independent of MongoDB.
@@ -49,6 +49,14 @@ Native modal dialogs provide focus containment, background isolation, Escape han
 The [policy editor](../client/src/pages/PolicyEditorPage.jsx) fetches a policy by ID and resolves up to ten attached responders in parallel for shift details omitted from the projection. Missing references require replacement or removal. Drafts retain the selected people independently of picker results. Stable keys follow assignments through reordering. Writes replace the ordered array with only `engineerId`, `channel` and numeric `timeoutMinutes`.
 
 [Policy validation and summary](../client/src/utils/policy.js) separate blocking field errors from advisory hints. Only one level, waiting beyond target, an unavailable primary, no available selection and multiple unavailable selections are hints. The sum of configured timeouts is not an acknowledgement prediction. Simulation alone evaluates shifts and actual elapsed time; the server risk engine is unchanged.
+
+## Simulation interface
+
+The [configuration page](../client/src/pages/SimulationPage.jsx) requests active policies by page and shares the policy editor's full detail loader. A selected ID is independent of search results. The [draft helpers](../client/src/utils/simulation.js) read IST calendar parts, submit an explicit `+05:30` offset and serialize one response per current assignment. Presets change only form state. No eligibility, outcome or risk calculations run in the client.
+
+[Simulation requests](../client/src/api/simulations.js) use the same Axios instance. A pending submission blocks duplicate clicks. Only a 201 response with a saved ID opens the [report](../client/src/pages/ReportPage.jsx), which fetches the saved record by URL. The scale uses the larger of target and actual time (elapsed if unacknowledged). Timeline rows follow array order, even when timestamps tie. Findings and recommendations are separate lists. Neither the report nor its expandable snapshot requires live policy or engineer reads.
+
+[History](../client/src/pages/HistoryPage.jsx) uses server-side filters, a 300 ms search debounce and page bounds from the response. Query parameters restore the directory on return. The policy picker lists current policies, including inactive ones; deleting a policy does not hide its reports. Run Again loads the original report by ID, compares the live configuration to the snapshot and matches responses by engineer ID. Removed assignments are discarded and new assignments require a choice. No rerun is posted automatically. A concurrent policy edit can still occur before submission; server validation and saved snapshots are authoritative.
 
 ## Dashboard reads
 

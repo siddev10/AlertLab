@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Workflow, Eye, Pencil } from 'lucide-react';
+import { Workflow, Eye, Pencil, Play } from 'lucide-react';
 import Directory from '@/components/ui/Directory.jsx';
 import Button from '@/components/ui/Button.jsx';
 import { Modal } from '@/components/ui/Modal.jsx';
@@ -34,6 +34,11 @@ function Preview({ policy, onClose }) {
             ),
           )}
         </ol>
+        {policy.isActive && (
+          <Button primary icon={Play} to={'/simulate?policyId=' + policy._id}>
+            Run Simulation
+          </Button>
+        )}{' '}
         <Button icon={Pencil} to={'/policies/' + policy._id + '/edit'}>
           Edit policy
         </Button>

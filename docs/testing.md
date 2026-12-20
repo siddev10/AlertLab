@@ -1,3 +1,29 @@
+# Phase 7C verification
+
+On 20 December 2026, Vitest passed **449 tests across 16 files** (119 client, 330 server). The [51 new client cases](../client/tests/simulation.test.js) cover IST boundaries, serialization, input constraints, presets, submission locking, rerun matching, API errors, history queries and rendered states, timeline order, snapshots, risk availability and acknowledgement margins. Browser automation was separate from Vitest.
+
+## Reproduce the workflow
+
+Start fresh local MongoDB and use the [two-terminal setup below](#phase-7b-verification) with a new disposable database name and its actual loopback port. Open the dashboard, add two available 24x7 responders, then create an active two-level policy with a ten-minute target. Use 23:58 IST on 20 December 2026 to exercise a midnight transition. Change level timeouts as shown before each run. For D mark both engineers unavailable. Open each saved report and compare these observed results:
+
+| Case | Timeouts (min) | Responses                      | Outcome        | Ack. (min) | Elapsed (min) | Overall risk |
+| ---- | -------------- | ------------------------------ | -------------- | ---------- | ------------- | ------------ |
+| A    | 4, 4           | 2 min, immediate               | Compliant      | 2          | 2             | None         |
+| B    | 5, 10          | No response, 8 min             | Breached       | 13         | 13            | High         |
+| C    | 5, 5           | Both no response               | Unacknowledged | null       | 10            | Critical     |
+| D    | 5, 5           | Both unavailable, both skipped | Unacknowledged | null       | 0             | Critical     |
+
+## Browser and storage checks
+
+Headless Chromium used the production bundle in an America/Los_Angeles browser context, Express in test mode and a new loopback-only MongoDB process with a verified PID and temporary data directory. The harness initialized the engineer index, created fixtures via the local API and submitted the runs in the UI. It also exercised separate engineer and policy CRUD through the UI. The harness stopped its processes and removed the temporary database. No Atlas connection, real environment files or existing records were used.
+
+- Verified the saved summaries by ID, report reload, dashboard total and recent report navigation, history search, outcome and policy filters, page size, next page, return with filters/page retained, empty history and no matches.
+- Checked active policy search, pagination, changing policy, reload with preselection, invalid incident focus, late-delay hint, keyboard submission and immediate acknowledgement. One intercepted 503 each on submission and history verified draft retention and retry. Invalid report URLs showed an error. No uncaught page errors or unexpected console errors were observed.
+- Tested Run Again with unchanged, updated, inactive and deleted policies. Confirmed retained responder choices, removal of obsolete assignments and an unconfigured new responder. Deleted the original policy and engineers and reopened the stored report and snapshot.
+- Checked document width on configuration, breached report and history at 1920x1080, 1440x900, 1366x768, 1280x720, 768x1024 and 390x844. No horizontal page overflow was observed. Also submitted a rerun at mobile width. These are Chromium viewport checks, not physical-device or cross-browser certification. Legacy risk states were checked in automated rendering tests rather than by rewriting stored records.
+
+**Screenshots:** [Configuration](./screenshots/simulation-configuration.png) | [Compliant](./screenshots/simulation-compliant.png) | [Breached](./screenshots/simulation-breached.png) | [Unacknowledged](./screenshots/simulation-unacknowledged.png) | [Timeline](./screenshots/simulation-timeline.png) | [Risk findings](./screenshots/simulation-risks.png) | [History](./screenshots/simulation-history.png) | [Mobile report](./screenshots/simulation-mobile.png)
+
 # Phase 7B verification
 
 On 20 December 2026, `npm.cmd test` passed **398 tests in 15 files**: 68 client and 330 server, including 45 new [management tests](../client/tests/management.test.js). Vitest covers shift transitions, partial writes, conflict handling, page bounds, list requests, loading and failure markup, policy limits, ordering, serialization and advisory warnings. Browser interactions below were a separate Playwright run, not part of that count.
