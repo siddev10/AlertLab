@@ -24,7 +24,14 @@ The simulator replays hypothetical incidents against a policy using a virtual cl
 
 **Phase 6** adds [ten risk rules](./docs/risk-analysis.md) to new simulations. Reports explain findings and suggest changes even when the incident meets its target. History distinguishes older reports from runs with zero findings. Dashboards and notification delivery remain outside this phase.
 
-**Phase 7A** replaces the initialization screen with a responsive dashboard. The [summary API](./docs/api-documentation.md#get-dashboardsummary) supplies global counts, acknowledgement averages and risk distribution. The dashboard compares the ten latest runs with their targets and links the five newest to report routes. Engineers, policies, run configuration, history and report pages are development placeholders; use the APIs for those workflows.
+**Phase 7A** replaces the initialization screen with a responsive dashboard. The [summary API](./docs/api-documentation.md#get-dashboardsummary) supplies global counts, acknowledgement averages and risk distribution. The dashboard compares the ten latest runs with their targets and links the five newest to report routes.
+
+**Phase 7B** adds two configuration workflows to the existing shell:
+
+- **Engineers** (`/engineers`): search by name or email, filter by role or availability, add or edit responders, change availability inline and manage 24×7 or scheduled IST coverage. Remove all policy assignments before deleting a responder.
+- **Escalation Policies** (`/policies`): search by policy or service, filter, preview, activate, deactivate or delete. Create at `/policies/new` or edit at `/policies/:id/edit`. Choose 1–10 distinct responders, set channels and timeouts and move levels into the desired order. The live summary compares configured wait with the target; warnings are advisory, not simulated results.
+
+See [browser checks and screenshots](./docs/testing.md#phase-7b-verification). Run configuration, history and report pages are still placeholders; use the APIs for those workflows.
 
 ## Architecture and stack
 

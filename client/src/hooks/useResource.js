@@ -15,6 +15,7 @@ export default function useResource(fetchData, revision) {
             revision,
             data: previous?.data,
             failed: true,
+            status: error.response?.status,
             unavailable: error.response?.status === 503,
           }));
       }

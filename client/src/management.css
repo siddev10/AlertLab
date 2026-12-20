@@ -1,0 +1,108 @@
+@layer components {
+  .actions {
+    @apply flex flex-wrap items-center gap-2.5;
+  }
+  .management-modal {
+    @apply m-auto max-h-[90dvh] w-[30rem] max-w-[94vw] rounded-xl border border-border bg-card text-foreground shadow-xl backdrop:bg-black/65;
+  }
+  .management-modal.drawer {
+    @apply m-0 ml-auto h-dvh max-h-none max-w-full rounded-none border-y-0 border-r-0;
+  }
+  .drawer[open] {
+    @apply flex flex-col;
+  }
+  .management-modal .panel-heading {
+    @apply shrink-0;
+  }
+  .management-modal :is(input, select, button) {
+    scroll-margin-block: 6rem;
+  }
+  .control {
+    @apply min-h-10 w-full min-w-0 rounded-lg border border-border bg-sidebar px-3 text-sm text-foreground placeholder:text-muted focus:border-accent;
+  }
+  .control:has(+ span) {
+    @apply pr-12;
+  }
+  .control[aria-invalid='true'] {
+    @apply border-danger;
+  }
+  .control,
+  button[aria-invalid] {
+    @apply scroll-mt-44;
+  }
+  .form-pair {
+    @apply grid grid-cols-1 gap-4 sm:grid-cols-2;
+  }
+  .toggle {
+    @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border border-slate-500 bg-raised checked:border-indigo checked:bg-primary;
+  }
+  .toggle:after {
+    content: '';
+    @apply absolute top-0.5 left-0.5 size-4.5 rounded-full bg-white motion-safe:transition-transform;
+  }
+  .toggle:checked:after {
+    @apply translate-x-5;
+  }
+  .button.destructive {
+    @apply border-danger/50 bg-danger/10 text-danger hover:bg-danger/20;
+  }
+  .actions .button:disabled {
+    @apply cursor-not-allowed opacity-45;
+  }
+  .actions .primary svg {
+    @apply fill-none;
+  }
+  .directory .button.icon-only,
+  section[aria-label^='Level'] .button.icon-only {
+    @apply size-9 min-h-9 border-transparent bg-transparent text-muted hover:bg-raised hover:text-foreground;
+  }
+  .directory td:last-child,
+  .directory thead th:last-child {
+    @apply text-right pr-5;
+  }
+  .directory .actions {
+    column-gap: 0.5rem;
+  }
+  .directory select.badge {
+    @apply min-h-8;
+  }
+  .directory option {
+    @apply bg-sidebar text-foreground;
+  }
+  .directory tbody th,
+  .directory tbody td:nth-child(2) {
+    @apply wrap-anywhere;
+  }
+  @media (min-width: 80rem) {
+    .summary {
+      @apply sticky top-28 max-h-[calc(100dvh-8rem)] overflow-y-auto;
+    }
+  }
+  @media (max-width: 72rem) {
+    .directory :is(table, tbody, tr, th, td) {
+      display: block;
+    }
+    .directory thead {
+      @apply sr-only;
+    }
+    .directory tbody tr {
+      @apply h-auto space-y-2.5 border-t border-border p-4;
+    }
+    .directory tbody :is(th, td) {
+      @apply min-w-0 max-w-none border-0 p-0 whitespace-normal wrap-anywhere;
+    }
+    .directory tbody td {
+      @apply flex items-center justify-between gap-3 text-right;
+    }
+    .directory tbody td:before {
+      content: attr(data-label);
+      @apply shrink-0 text-xs text-muted;
+    }
+  }
+  @media (max-height: 32rem) {
+    .editor-heading,
+    .drawer footer {
+      position: static;
+    }
+  }
+}
