@@ -2,9 +2,9 @@
 
 [Back to AlertLab](../README.md) · [Verification history](testing.md)
 
-Code0 contributed to planning, application code, tests and technical documentation. The five activities below come from completed tasks in approved Phase 2, 3 and 6 work records. Each prompt is a **summary**, since the original conversations are unavailable. The commits identify the corresponding implementation. They cannot establish line-by-line authorship or who ran each check.
+I used Code0 for planning, application code, tests and technical documentation. These five activities come from approved tasks in Phases 2, 3 and 6. The prompts are **summaries**, not transcripts. The commits identify the implementation, not line-by-line authorship.
 
-The project used feature branches. Git attributes the merge commits below to Siddhant Devsale. Approval and integration are documented developer actions. Independent manual verification and developer-authored corrections are left unclaimed unless supported by separate evidence.
+I approved the phase tasks and merged the feature branches. I’ve separated checks I ran myself from automated results recorded during AI-assisted development. Codex provided supplementary help with this documentation revision, formatting and link checks.
 
 ## 1. MongoDB startup and readiness
 
@@ -14,7 +14,9 @@ The project used feature branches. Git attributes the merge commits below to Sid
 
 **Issue and decision.** A running HTTP process can be disconnected. Development permits an empty URI, while production requires one. A configured connection must succeed before listening. The readiness route reports the Mongoose state independently of the health route.
 
-**Developer and verification evidence.** The developer requested a fresh Phase 2 plan, approved it and merged PR #1. Four health regressions, nine database tests and two readiness tests passed as part of the 90-test phase suite. Mocked connections do not verify Atlas connectivity.
+**My verification.** I requested a fresh Phase 2 plan, approved it and merged PR #1. I ran `npm test` and saw 90 tests pass across six files, including four health regressions, nine database tests and two readiness tests. The connection tests used mocks, so they couldn’t verify Atlas connectivity.
+
+**Outcome.** I investigated the Atlas `querySrv ECONNREFUSED` error and configured the standard non-SRV connection string. I confirmed that MongoDB connected and the API started on port 5000. This checked real startup separately from the automated health and readiness tests.
 
 Implementation `9b811b8` · Merge `2fa5596` · [Readiness tests](../server/tests/ready.test.js)
 
@@ -26,7 +28,9 @@ Implementation `9b811b8` · Merge `2fa5596` · [Readiness tests](../server/tests
 
 **Issue and decision.** A valid identifier alone cannot show that a response belongs to the selected policy. The simulation model checks the assignment set against the scenario and responder snapshots. Embedded schemas reuse domain fields. An unacknowledged incident retains a null acknowledgement time.
 
-**Developer and verification evidence.** The developer approved the model work and merged it in PR #1. Phase 2 recorded 32 engineer, 20 policy and 23 simulation model tests. Later disposable database checks compared saved reports after edits and deletions. No dated before-and-after schema audit was available to attribute a particular discrepancy or manual fix.
+**My verification.** I approved the model work and merged it in PR #1. My Phase 2 test run included 32 engineer, 20 policy and 23 simulation model tests. All 75 were part of the same 90 passing tests.
+
+**Outcome.** The model tests passed, including checks for mismatched assignments and inconsistent outcomes. Later automated checks against a disposable database confirmed that saved reports stayed unchanged after edits and deletions.
 
 Implementation `9b811b8` · Merge `2fa5596` · [Snapshot tests](../server/tests/simulation.test.js)
 
@@ -38,7 +42,11 @@ Implementation `9b811b8` · Merge `2fa5596` · [Snapshot tests](../server/tests/
 
 **Issue and decision.** A partial shift update must leave a valid engineer. Switching to 24×7 clears shift times. Duplicate emails and deletion of assigned engineers return 409. Deactivating a policy does not release its references.
 
-**Developer and verification evidence.** The developer approved Phase 3 and merged PR #2. The phase recorded 131 passing tests, including [HTTP regressions](../server/tests/engineerRoutes.test.js) with mocked writes. The Phase 3 manual walkthrough was marked unrun. Phase 4 separately verified reference protection against disposable MongoDB.
+**My verification.** I approved Phase 3 and merged PR #2. I used PowerShell’s `Invoke-RestMethod` to retrieve engineer records and inspected the returned data, pagination, availability and working shifts. When a PATCH request failed, I found that my engineer ID variable was empty. I checked the Express route and confirmed that `PATCH /api/engineers/:id` needs the ID in the URL.
+
+**Outcome.** I verified the list response and diagnosed the failed request. These checks don’t establish a successful update or completion of the full Phase 3 walkthrough. The automated suite passed 131 tests, including [HTTP regressions](../server/tests/engineerRoutes.test.js) with mocked writes. Phase 4 separately verified reference protection against disposable MongoDB.
+
+**Manual check still to do.** Use a disposable engineer’s returned ID to PATCH availability, then GET the same ID and confirm the new value.
 
 Implementation `57d458e` · Merge `c195425` · Related policy API `2f25856`
 
@@ -50,7 +58,11 @@ Implementation `57d458e` · Merge `c195425` · Related policy API `2f25856`
 
 **Issue and decision.** Meeting the target can obscure a failed primary response. The eight-minute API fixture now expects a primary timeout and advice even though the run is compliant. Rules retain stable ordering within severity groups and shared advice appears once.
 
-**Developer and verification evidence.** The developer approved the rule work and merged PR #5. The suite grew from 276 to 326 tests. The recorded checks included exact thresholds, skip reasons, ordering, deduplication and unchanged inputs.
+**Automated verification.** I approved the rules and merged PR #5. The suite grew from 276 to 326 passing tests, covering exact thresholds, skip reasons, ordering, deduplication and unchanged inputs.
+
+**Outcome.** The eight-minute case met its ten-minute target but still reported medium risk and recommended reviewing primary coverage and timeout.
+
+**Manual check still to do.** Set a ten-minute target and two available 24×7 responders with five- and three-minute timeouts. Choose no response for the primary and a three-minute delay for the backup. Confirm the report shows compliance at minute eight, a primary timeout and the recommendation.
 
 Implementation `966bea5` · Merge `a33319f` · [Rule definitions](risk-analysis.md)
 
@@ -62,7 +74,11 @@ Implementation `966bea5` · Merge `a33319f` · [Rule definitions](risk-analysis.
 
 **Issue and decision.** Empty findings could mean either no detected risk or no analysis in an older record. The analysis version distinguishes those cases. Report retrieval uses saved evidence so current policy changes cannot alter earlier results.
 
-**Developer and verification evidence.** The developer approved the persistence and integration tasks and merged PR #5. The recorded local MongoDB 8.0 run passed scenarios A–E, checked legacy history and compared report detail after a target edit and source deletion. This was separate from Vitest.
+**Automated verification.** I approved the persistence and integration tasks and merged PR #5. The separate local MongoDB 8.0 script passed scenarios A–E, checked legacy history and compared report details after a target edit and source deletion. This was not part of Vitest.
+
+**Outcome.** The saved report retained its original target and findings. History distinguished an older report without analysis from a versioned report with no findings.
+
+**Manual check still to do.** Change the test policy’s target from ten to six minutes. Reopen the eight-minute report from **History** without rerunning it. Confirm it still shows the ten-minute target, compliant outcome and original risk finding.
 
 Implementation `966bea5` · Merge `a33319f` · [Recorded scenarios](testing.md#phase-6-verification)
 
@@ -70,12 +86,12 @@ Implementation `966bea5` · Merge `a33319f` · [Recorded scenarios](testing.md#p
 
 - **Decomposition and efficiency.** Splitting database lifecycle, schema constraints, HTTP behaviour and rule evaluation into testable tasks gave Code0 concrete cases to implement. Reusing the same incident across API and database checks made it easier to compare results. No time savings were measured.
 - **Schema review.** Compare API validators, stored fields and tests before treating a difference as a defect. For example, the [run validator](../server/src/validators/simulationValidator.js) constrains delay to integer minutes from 0 to 1440. The stored scenario validates a finite nonnegative acknowledgement delay. Those boundaries differ. The evidence does not establish a historical correction.
-- **Human review.** Tests can demonstrate a timing boundary without showing that a user can recover a draft after a failed request. The later browser records cover retries, focus, narrow layouts and reruns. They describe automated browser work and do not establish personal sign-off.
-- **Verification constraints.** Phase 1 records two moderate dependency findings and a Nodemon pin to 3.1.11. Its subsequent zero-finding audit applies to that run only. No separate final-audit incident log establishes which dependency failed, whether sandbox restrictions contributed or how it was restored. Passing tests with installed dependencies cannot certify a clean install. Earlier formatting failures and their authors are also unverified.
+- **My development checks.** I ran `npm run lint`, `npm run format:check` and `npm run build` successfully during development. I also inspected the rendered dashboard, engineer management and escalation policy screens. My visual review was separate from the automated browser checks for retries, focus, narrow layouts and reruns.
+- **Verification constraints.** Phase 1 recorded two moderate dependency findings and a Nodemon pin to 3.1.11. The subsequent zero-finding audit applies to that run only. Passing tests with installed dependencies cannot certify a clean install.
 - **Attribution limits.** The policy API (`2f25856`) and deterministic engine and report persistence (`4e83e6c`) are visible in Git. Available task records do not establish the precise Code0 contribution to those phases. The five entries above use independently identifiable tasks instead.
 
 ## Phase 9A documentation audit
 
 Code0 compared the working tree, manifests, example configuration, routes, models, tests, screenshots and Git history against the submission requirements. The workspace suite passed 449 tests in 16 files. This pass used installed dependencies and existing database evidence. It did not install packages, connect to Atlas or repeat the write-based integration harness.
 
-ESLint and the production build passed. Prettier initially flagged only the README. Code0 formatted that file alone with the installed Prettier executable and reran the workspace check successfully. This correction belongs to the documentation pass. It provides no evidence about earlier formatting incidents.
+ESLint and the production build passed. Prettier initially flagged only the README. Code0 formatted that file alone with the installed Prettier executable and reran the workspace check successfully. These were Code0’s audit checks, separate from the commands I ran during development.
